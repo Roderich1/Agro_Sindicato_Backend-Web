@@ -67,9 +67,9 @@ export function RequestPanel({ request, onDone }: { request: IdentificationReque
     candidates?.find((candidate) => candidate.product_ref === target)?.product_name ?? catalog?.find((entry) => entry.product_ref === target)?.product_name ?? null;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-        <div className="min-w-0 flex-1">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start">
+      <div className="min-w-0 space-y-5">
+        <div>
           <Overline as="p">El agricultor lo llamó</Overline>
           <h2 className="mt-1 font-display text-3xl font-extrabold leading-tight text-ink [overflow-wrap:anywhere] sm:text-4xl">«{request.local_name}»</h2>
           <Facts
@@ -83,11 +83,12 @@ export function RequestPanel({ request, onDone }: { request: IdentificationReque
           />
         </div>
         <PhotoFrame request={request} onOpen={() => setShowPhoto(true)} />
+        {request.pending_note && !hasCurrentClarificationResponse(request) && <PendingNote note={request.pending_note} />}
+        <Clarifications request={request} onOpenPhoto={() => setShowPhoto(true)} />
+        <History requestId={request.id} />
       </div>
-      {request.pending_note && !hasCurrentClarificationResponse(request) && <PendingNote note={request.pending_note} />}
-      <Clarifications request={request} onOpenPhoto={() => setShowPhoto(true)} />
 
-      <div className="space-y-5 border-t border-line pt-5">
+      <div className="min-w-0 space-y-5 border-t border-line pt-5 xl:border-l xl:border-t-0 xl:pl-7 xl:pt-0">
         <div className="lg:[&_fieldset>div]:grid lg:[&_fieldset>div]:grid-cols-3">
           <RadioCards legend={<span className="font-display text-xl font-bold">¿Qué es este producto?</span>} name={`choice-${request.id}`} options={CHOICES} value={choice} onChange={switchChoice} />
         </div>
@@ -127,11 +128,6 @@ export function RequestPanel({ request, onDone }: { request: IdentificationReque
         {choice === 'defer' && <DeferPanel request={request} onError={setActionError} onDone={onDone} />}
       </div>
 
-      <p className="text-sm text-ink-muted">
-        Esta es la identificación del sindicato. El agricultor confirma el vínculo en su aplicación; hasta entonces, su inventario y sus compras no
-        cambian. No se muestra quién lo reportó.
-      </p>
-      <History requestId={request.id} />
       {showPhoto && <PhotoDialog request={request} onClose={() => setShowPhoto(false)} />}
     </div>
   );
@@ -141,7 +137,7 @@ export function RequestPanel({ request, onDone }: { request: IdentificationReque
 function PhotoFrame({ request, onOpen }: { request: IdentificationRequest; onOpen: () => void }) {
   const stored = request.photo.state === 'STORED';
   return (
-    <div className="ui-dashed flex min-h-40 w-full shrink-0 flex-col items-center justify-center gap-3 rounded-card bg-canvas px-5 py-5 text-center xl:w-56">
+    <div className="ui-dashed flex min-h-36 w-full flex-col items-center justify-center gap-3 rounded-card bg-canvas px-5 py-5 text-center">
       <Icon d={ICON.camera} className="h-7 w-7 text-ink-muted" />
       {stored ? (
         <>

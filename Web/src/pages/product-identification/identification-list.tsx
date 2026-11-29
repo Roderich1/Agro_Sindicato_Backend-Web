@@ -11,18 +11,20 @@ export function PendingItem({ request, selected, onSelect }: { request: Identifi
   const withPhoto = request.photo.state === 'STORED';
   const answered = hasCurrentClarificationResponse(request);
   return (
-    <li data-testid={`identification-${request.id}`}>
+    <li className="w-72 shrink-0 sm:w-80" data-testid={`identification-${request.id}`}>
       <button
         type="button"
         onClick={onSelect}
         aria-current={selected ? 'true' : undefined}
-        className={`flex w-full min-w-0 items-start gap-4 rounded-[20px] px-4 py-3.5 text-left focus-visible:outline-2 ${selected ? 'ui-on-ink bg-ink text-white' : 'text-ink hover:bg-sunken'}`}
+        className={`flex h-full w-full min-w-0 items-start gap-3.5 rounded-[20px] px-4 py-3 text-left focus-visible:outline-2 ${selected ? 'ui-on-ink bg-ink text-white' : 'text-ink hover:bg-sunken'}`}
       >
-        <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control ${selected ? 'bg-lime text-ink' : 'bg-sunken text-ink'}`}>
+        <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${selected ? 'bg-lime text-ink' : 'bg-sunken text-ink'}`}>
           <Icon d={withPhoto ? ICON.camera : ICON.archive} className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-semibold [overflow-wrap:anywhere]">{request.local_name}</span>
+          <span className="block truncate text-base font-semibold" title={request.local_name}>
+            {request.local_name}
+          </span>
           <span className={`block text-sm ${selected ? 'text-on-ink-muted' : 'text-ink-muted'}`}>
             {unitTitle(request.unit)} · {fmtShort(request.received_at)}
             {withPhoto && ' · con foto'}
