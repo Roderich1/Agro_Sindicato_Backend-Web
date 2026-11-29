@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { Button, statusChipLabel } from '../../components/ui';
 import { formatQuantity, type BaseUnit } from '../../lib/quantity';
 import { collectiveService } from '../../services/collective.service';
@@ -29,16 +29,29 @@ function declaredNeed(summary: CollectiveSummary | null, product: ClosedProductH
     : statusChipLabel(cell.status);
 }
 
-export function ClosedCallReference({
+function ClosedCallReference({ children }: Readonly<{ children: ReactNode }>) {
+  const headingId = useId();
+
+  return (
+    <section aria-labelledby={headingId} className="mb-3 ml-7 min-w-0 space-y-1 rounded-control border border-line bg-sunken px-3 py-2 text-sm [overflow-wrap:anywhere]">
+      <h3 id={headingId} className="font-semibold text-ink">Solicitudes de convocatorias anteriores</h3>
+      {children}
+    </section>
+  );
+}
+
+export function ClosedCallReferences({
   campaignId,
   productRefs,
   excludeCallId,
   showDeclaredNeed,
+  children,
 }: Readonly<{
   campaignId: string;
   productRefs: readonly string[];
   excludeCallId?: string;
   showDeclaredNeed: boolean;
+  children: (renderReference: (productRef: string) => ReactNode) => ReactNode;
 }>) {
   const selection = JSON.stringify([...productRefs].sort((left, right) => left.localeCompare(right)));
   const hasProducts = productRefs.length > 0;
@@ -78,41 +91,49 @@ export function ClosedCallReference({
     return () => { current = false; };
   }, [campaignId, hasProducts, showDeclaredNeed]);
 
-  if (!hasProducts) return null;
   const current = result?.key === key ? result : null;
-  return (
-    <section aria-label="Referencia por producto" className="space-y-2 rounded-xl border border-line px-3 py-2 text-sm">
-      {!current && (
-        <output className="block text-ink-muted">Cargando convocatorias cerradas…</output>
-      )}
-      {current && !current.products && (
-        <div className="flex flex-wrap items-center gap-2">
-          <output>No se pudo cargar la referencia de convocatorias cerradas.</output>
-          <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>Reintentar</Button>
-        </div>
-      )}
-      {current?.products?.map((product) => (
-        <div key={product.product_ref} className="space-y-1 border-b border-line pb-2 last:border-0 last:pb-0">
-          <p className="font-semibold">{product.product_name}</p>
-          {showDeclaredNeed && (
-            <p>Necesidad declarada: {needs?.campaignId === campaignId ? declaredNeed(needs.summary, product) : 'Cargando…'}</p>
-          )}
-          <p>
-            Solicitado en convocatorias cerradas: {product.status === 'VISIBLE'
-              ? quantity(product.total_quantity_base, product.base_unit)
-              : HISTORY_TEXT[product.status]}
-          </p>
-          {product.calls.length > 1 && (
-            <ul className="space-y-1 pl-3 text-ink-muted">
-              {product.calls.map((call) => (
-                <li key={call.call_id}>
-                  {call.call_name}: {call.visibility === 'VISIBLE' ? quantity(call.quantity_base, call.base_unit) : 'Pendiente de autorización'}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ))}
-    </section>
-  );
+  return children((productRef) => {
+    if (!hasProducts) return null;
+    if (!current) {
+      return (
+        <ClosedCallReference>
+          <output className="block text-ink-muted">Cargando convocatorias cerradas…</output>
+        </ClosedCallReference>
+      );
+    }
+
+    const product = current.products?.find((entry) => entry.product_ref === productRef);
+    if (!product) {
+      return (
+        <ClosedCallReference>
+          <div className="flex flex-wrap items-center gap-2">
+            <output>No se pudo cargar la referencia de convocatorias cerradas.</output>
+            <Button variant="secondary" size="sm" onClick={() => setAttempt((value) => value + 1)}>Reintentar</Button>
+          </div>
+        </ClosedCallReference>
+      );
+    }
+
+    return (
+      <ClosedCallReference>
+        {showDeclaredNeed && (
+          <p>Necesidad declarada: {needs?.campaignId === campaignId ? declaredNeed(needs.summary, product) : 'Cargando…'}</p>
+        )}
+        <p>
+          {product.status === 'VISIBLE'
+            ? `Total solicitado: ${quantity(product.total_quantity_base, product.base_unit)}`
+            : HISTORY_TEXT[product.status]}
+        </p>
+        {product.calls.length > 1 && (
+          <ul className="space-y-1 pl-3 text-ink-muted">
+            {product.calls.map((call) => (
+              <li key={call.call_id}>
+                {call.call_name}: {call.visibility === 'VISIBLE' ? quantity(call.quantity_base, call.base_unit) : 'Pendiente de autorización'}
+              </li>
+            ))}
+          </ul>
+        )}
+      </ClosedCallReference>
+    );
+  });
 }
