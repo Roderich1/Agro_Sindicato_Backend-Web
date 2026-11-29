@@ -286,7 +286,12 @@ describe('Compras conjuntas: lista (E2 §6)', () => {
 
   it('nuevo borrador: valida los campos sin asignación y crea con productos del catálogo y navega por el call_id de la respuesta', async () => {
     vi.mocked(jointPurchaseCallsService.create).mockResolvedValue(CREATED);
-    vi.mocked(jointPurchaseCallsService.closedProductHistory).mockResolvedValue([UREA_HISTORY]);
+    const history: ClosedProductHistory[] = [UREA_HISTORY, {
+      product_ref: 'p-1', product_name: 'Glifosato 48 SL', base_unit: 'ML',
+      status: 'NO_HISTORY', total_quantity_base: null, calls: [],
+    }];
+    vi.mocked(jointPurchaseCallsService.closedProductHistory)
+      .mockImplementation(async (_, refs) => history.filter((item) => refs.includes(item.product_ref)));
     render();
     await screen.findByTestId('call-row-c-1');
     fireEvent.click(screen.getByRole('button', { name: 'Nueva convocatoria' }));
@@ -310,12 +315,25 @@ describe('Compras conjuntas: lista (E2 §6)', () => {
     const list = await within(dialog()).findByRole('list', { name: 'Productos del catálogo' });
     const names = within(list).getAllByRole('checkbox').map((box) => box.closest('label')!.textContent);
     expect(names).toEqual(['Glifosato 48 SL · L', 'Urea · kg']);
-    fireEvent.click(within(list).getByRole('checkbox', { name: /Urea/ }));
-    const reference = within(dialog()).getByRole('region', { name: 'Referencia por producto' });
-    expect(await within(reference).findByText('Solicitado en convocatorias cerradas: 70 kg')).toBeTruthy();
+    const urea = within(list).getByRole('checkbox', { name: /Urea/ });
+    const other = within(list).getByRole('checkbox', { name: /Glifosato/ });
+    const ureaRow = within(urea.closest('li')!);
+    const otherRow = within(other.closest('li')!);
+    fireEvent.click(urea);
+    const reference = ureaRow.getByRole('region', { name: 'Solicitudes de convocatorias anteriores' });
+    expect(within(reference).getByRole('heading', { name: 'Solicitudes de convocatorias anteriores' })).toBeTruthy();
+    expect(otherRow.queryByRole('region')).toBeNull();
+    expect(await within(reference).findByText('Total solicitado: 70 kg')).toBeTruthy();
     expect(within(reference).getByText('Necesidad declarada: 100 kg')).toBeTruthy();
     expect(within(reference).getByText('Primera compra: 40 kg')).toBeTruthy();
     expect(within(reference).getByText('Segunda compra: 30 kg')).toBeTruthy();
+
+    fireEvent.click(other);
+    const otherReference = otherRow.getByRole('region', { name: 'Solicitudes de convocatorias anteriores' });
+    expect(await within(otherReference).findByText('Sin convocatorias cerradas para este producto.')).toBeTruthy();
+    expect(ureaRow.getByText('Total solicitado: 70 kg')).toBeTruthy();
+    fireEvent.click(other);
+    expect(otherRow.queryByRole('region')).toBeNull();
 
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Crear borrador' }));
     await waitFor(() =>
@@ -357,11 +375,11 @@ describe('Compras conjuntas: lista (E2 §6)', () => {
     await waitFor(() => expect(jointPurchaseCallsService.closedProductHistory).toHaveBeenCalledWith(
       CAMPAIGN.id, ['p-3'], CREATED.call_id, expect.any(AbortSignal),
     ));
-    const reference = () => within(dialog()).getByRole('region', { name: 'Referencia por producto' });
+    const reference = () => within(dialog()).getByRole('region', { name: 'Solicitudes de convocatorias anteriores' });
     fireEvent.click(await within(dialog()).findByRole('checkbox', { name: /Urea/ }));
-    expect(within(dialog()).queryByRole('region', { name: 'Referencia por producto' })).toBeNull();
+    expect(within(dialog()).queryByRole('region', { name: 'Solicitudes de convocatorias anteriores' })).toBeNull();
     fireEvent.click(within(dialog()).getByRole('checkbox', { name: /Glifosato/ }));
-    expect(await within(reference()).findByText('Solicitado en convocatorias cerradas: 0 L')).toBeTruthy();
+    expect(await within(reference()).findByText('Total solicitado: 0 L')).toBeTruthy();
     await act(async () => resolveOld([UREA_HISTORY]));
     expect(within(reference()).queryByText(/70 kg/)).toBeNull();
 
@@ -427,7 +445,8 @@ describe('Compras conjuntas: lista (E2 §6)', () => {
     expect(within(dialog()).getByTestId('proposal-reference-note').textContent).toMatch(/sólo como referencia/);
 
     fireEvent.click(within(disclosed).getByRole('checkbox'));
-    const reference = within(dialog()).getByRole('region', { name: 'Referencia por producto' });
+    const reference = within(disclosed).getByRole('region', { name: 'Solicitudes de convocatorias anteriores' });
+    expect(within(suppressed).queryByRole('region')).toBeNull();
     expect(await within(reference).findByText(/Sin convocatorias cerradas para este producto/)).toBeTruthy();
     expect(within(reference).queryByText(/Necesidad declarada/)).toBeNull();
     expect(collectiveService.summary).not.toHaveBeenCalled();

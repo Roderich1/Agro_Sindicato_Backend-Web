@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { DataState, FilterChips, ICON, Icon, Notice, SearchInput, Select } from '../../components/ui';
 import { collectiveError, fmtDateTime } from '../../lib/collective-text';
 import { MAX_CALL_PRODUCTS, referenceText } from '../../lib/joint-purchase-call-text';
@@ -6,6 +6,8 @@ import { normalizeName } from '../../lib/product-text';
 import { presentationUnit } from '../../lib/quantity';
 import { collectiveService } from '../../services/collective.service';
 import type { CatalogEntry, Proposal, ProposalSummary } from '../../types/collective';
+
+type ProductReferenceRenderer = (productRef: string) => ReactNode;
 
 type PickerUnitFilter = 'ALL' | 'L' | 'KG';
 
@@ -42,7 +44,11 @@ function toggle<T>(set: Set<T>, value: T): Set<T> {
 }
 
 /** Catálogo colectivo: sólo productos activos, en L o KG y principales. */
-export function CatalogPicker({ selected, onChange }: { selected: Set<string>; onChange: (next: Set<string>) => void }) {
+export function CatalogPicker({ selected, onChange, renderReference }: {
+  selected: Set<string>;
+  onChange: (next: Set<string>) => void;
+  renderReference: ProductReferenceRenderer;
+}) {
   const [catalog, setCatalog] = useState<CatalogEntry[] | null>(null);
   const [aliases, setAliases] = useState<Set<string> | null>(null);
   const [aliasesFailed, setAliasesFailed] = useState(false);
@@ -132,6 +138,7 @@ export function CatalogPicker({ selected, onChange }: { selected: Set<string>; o
                   {entry.product_name} · {unitShort(presentationUnit(entry.base_unit!))}
                 </span>
               </label>
+              {selected.has(entry.product_ref) && renderReference(entry.product_ref)}
             </li>
           ))}
         </ul>
@@ -153,6 +160,7 @@ export function ProposalPicker({
   onProposal,
   selected,
   onChange,
+  renderReference,
 }: {
   campaignId: string;
   proposalId: string;
@@ -161,6 +169,7 @@ export function ProposalPicker({
   onProposal: (proposal: Proposal | null) => void;
   selected: Set<number>;
   onChange: (next: Set<number>) => void;
+  renderReference: ProductReferenceRenderer;
 }) {
   const [drafts, setDrafts] = useState<ProposalSummary[] | null>(null);
   const [draftsError, setDraftsError] = useState<string | null>(null);
@@ -233,7 +242,16 @@ export function ProposalPicker({
         proposal.lines.length === 0 ? (
           <DataState compact state="empty" title="Sin líneas" description="El borrador elegido no tiene líneas." />
         ) : (
-          <ProposalLinesList lines={proposal.lines} selected={selected} onChange={onChange} query={query} onQuery={setQuery} unit={unit} onUnit={setUnit} />
+          <ProposalLinesList
+            lines={proposal.lines}
+            selected={selected}
+            onChange={onChange}
+            query={query}
+            onQuery={setQuery}
+            unit={unit}
+            onUnit={setUnit}
+            renderReference={renderReference}
+          />
         )
       ) : null}
       {proposal && proposal.lines.length > 0 && (
@@ -253,6 +271,7 @@ function ProposalLinesList({
   onQuery,
   unit,
   onUnit,
+  renderReference,
 }: {
   lines: Proposal['lines'];
   selected: Set<number>;
@@ -261,6 +280,7 @@ function ProposalLinesList({
   onQuery: (value: string) => void;
   unit: PickerUnitFilter;
   onUnit: (value: PickerUnitFilter) => void;
+  renderReference: ProductReferenceRenderer;
 }) {
   const wanted = normalizeName(query);
   const shown = lines.filter((line) => {
@@ -303,6 +323,7 @@ function ProposalLinesList({
                   <span className="block text-xs text-ink-muted">{referenceText(line, line.base_unit)}</span>
                 </span>
               </label>
+              {selected.has(line.position) && renderReference(line.product_ref)}
             </li>
           ))}
         </ul>
