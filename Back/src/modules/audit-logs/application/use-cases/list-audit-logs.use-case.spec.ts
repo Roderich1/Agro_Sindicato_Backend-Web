@@ -27,7 +27,7 @@ describe('ListAuditLogsUseCase', () => {
         tenantId,
         OR: [{ ownerUserId: userId }, { actorUserId: userId }],
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 300,
       include: expect.any(Object),
     });
@@ -53,7 +53,7 @@ describe('ListAuditLogsUseCase', () => {
         action: AuditAction.ACTUALIZAR,
         entityName: 'Plot',
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 300,
       include: expect.any(Object),
     });
@@ -81,7 +81,7 @@ describe('ListAuditLogsUseCase', () => {
         tenantId,
         ownerUserId: null,
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: 300,
       take: 51,
       include: expect.any(Object),
@@ -98,7 +98,7 @@ describe('ListAuditLogsUseCase', () => {
         tenantId,
         ownerUserId: null,
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 300,
       include: expect.any(Object),
     });

@@ -436,6 +436,23 @@ describePostgres("F10-SEC-02 legacy routes: private/collective boundary on Postg
       expectNoPrivateTrace(await call("get", "/audit-logs", farmerA2), "farmer A2 audit");
     });
 
+    it("paginates institutional audit entries with identical timestamps", async () => {
+      const entityName = "AuditPaginationTest";
+      const ids = Array.from({ length: 3 }, () => randomUUID()).sort();
+      const createdAt = new Date("2026-11-01T12:00:00Z");
+      await prisma.auditLog.createMany({
+        data: ids.map((id) => ({ id, tenantId: f.tenantA, entityName, createdAt, action: "OTRO" })),
+      });
+
+      const path = `/audit-logs?entityName=${entityName}&limit=2`;
+      const first = await call("get", path, director);
+      const second = await call("get", `${path}&offset=2`, director);
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+      expect(first.body.map((row: { id: string }) => row.id)).toEqual([ids[2], ids[1]]);
+      expect(second.body.map((row: { id: string }) => row.id)).toEqual([ids[0]]);
+    });
+
     it("the institutional calendar shows and changes only institutional events, and derives none from private stock", async () => {
       const derivedBefore = await prisma.calendarEvent.count({ where: { ownerUserId: { not: null } } });
       for (const [role, session] of institutional()) {

@@ -40,7 +40,7 @@ export class ListAuditLogsQueryDto {
   @IsDateString()
   to?: string;
 
-  @ApiPropertyOptional({ description: 'Cantidad máxima de registros por consulta (1 a 300).', minimum: 1, maximum: 300, default: 300 })
+  @ApiPropertyOptional({ description: 'Cantidad máxima de registros por consulta (1 a 300).', type: 'integer', minimum: 1, maximum: 300, default: 300 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -48,7 +48,7 @@ export class ListAuditLogsQueryDto {
   @Max(300)
   limit?: number;
 
-  @ApiPropertyOptional({ description: 'Cantidad de registros a omitir para consultar historial más antiguo.', minimum: 0, default: 0 })
+  @ApiPropertyOptional({ description: 'Cantidad de registros a omitir para consultar historial más antiguo.', type: 'integer', minimum: 0, default: 0 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

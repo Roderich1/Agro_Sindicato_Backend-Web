@@ -13,7 +13,7 @@ export class ListAuditLogsUseCase {
 
     const logs = await this.prisma.auditLog.findMany({
       where: this.buildWhere(tenantId, userId, role, query),
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       ...(skip !== undefined ? { skip } : {}),
       take,
       include: {

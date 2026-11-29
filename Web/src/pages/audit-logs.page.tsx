@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppShell } from '../components/app-shell';
 import { AUDIT_CATEGORIES, auditCategory, auditEventLabel, auditNote, auditScope, CATEGORY_ICON, type AuditCategory } from '../components/c/audit-text';
 import { Facts, Overline, RowLink } from '../components/c/bits';
@@ -59,8 +59,8 @@ function JsonBlock({ value }: { value: AuditJsonValue }) {
 
 /**
  * Bitácora (`/audit-logs`, DIRECTIVA y ADMINISTRADOR; láminas 32 y 42, diálogo
- * 33.4). Lo que el servidor registró en `GET /audit-logs` (como máximo 300
- * filas), agrupado por día, de lo más reciente a lo más antiguo.
+ * 33.4). Acciones de `GET /audit-logs` por páginas de 50, agrupadas por día,
+ * de lo más reciente a lo más antiguo.
  *
  * - Filtros del servidor: campaña, persona (incluidas las cuentas inactivas,
  *   H-28) y fechas. El filtro por tipo de acción se hace en el navegador sobre
@@ -75,6 +75,7 @@ function JsonBlock({ value }: { value: AuditJsonValue }) {
  *   su código (`metadata.event`).
  */
 export function AuditLogsPage() {
+  const activeRequest = useRef<AbortController | null>(null);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [nextOffset, setNextOffset] = useState(0);
@@ -116,32 +117,46 @@ export function AuditLogsPage() {
   }, []);
 
   const refresh = useCallback(async () => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const { signal } = controller;
     setLoading(true);
+    setLoadingMore(false);
     setError(null);
     setLoadMoreError(null);
     try {
-      const rows = await auditLogsService.list({ ...query, limit: PAGE_SIZE + 1, offset: 0 });
+      const rows = await auditLogsService.list({ ...query, limit: PAGE_SIZE + 1, offset: 0 }, signal);
+      if (signal.aborted) return;
       const more = rows.length > PAGE_SIZE;
       const page = more ? rows.slice(0, PAGE_SIZE) : rows;
       setLogs(page);
       setHasMore(more);
       setNextOffset(page.length);
     } catch (err) {
+      if (signal.aborted) return;
       setLogs([]);
       setHasMore(false);
       setNextOffset(0);
       setError({ kind: dataStateKindForError(err), text: extractError(err, 'No fue posible cargar la bitácora.') });
     } finally {
-      setLoading(false);
+      if (!signal.aborted) {
+        activeRequest.current = null;
+        setLoading(false);
+      }
     }
   }, [query]);
 
   const loadMore = async () => {
-    if (loadingMore || !hasMore) return;
+    if (activeRequest.current || !hasMore) return;
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const { signal } = controller;
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
-      const rows = await auditLogsService.list({ ...query, limit: PAGE_SIZE + 1, offset: nextOffset });
+      const rows = await auditLogsService.list({ ...query, limit: PAGE_SIZE + 1, offset: nextOffset }, signal);
+      if (signal.aborted) return;
       const more = rows.length > PAGE_SIZE;
       const page = more ? rows.slice(0, PAGE_SIZE) : rows;
       setLogs((prev) => {
@@ -151,14 +166,26 @@ export function AuditLogsPage() {
       setHasMore(more);
       setNextOffset((prev) => prev + page.length);
     } catch (err) {
+      if (signal.aborted) return;
       setLoadMoreError(extractError(err, 'No fue posible cargar acciones anteriores.'));
     } finally {
-      setLoadingMore(false);
+      if (!signal.aborted) {
+        activeRequest.current = null;
+        setLoadingMore(false);
+      }
     }
   };
 
   useEffect(() => {
-    void Promise.resolve().then(refresh);
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void refresh();
+    });
+    return () => {
+      active = false;
+      activeRequest.current?.abort();
+      activeRequest.current = null;
+    };
   }, [refresh]);
 
   const campaignNames = useMemo(() => new Map(campaigns.map((campaign) => [campaign.id, campaign.name])), [campaigns]);
