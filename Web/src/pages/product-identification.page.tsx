@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, DataState, FilterChips, Icon, ICON, Notice, PageHeader, SearchInput, SegmentedControl, surfaceClass } from '../components/ui';
+import { Button, DataState, FilterChips, Notice, PageHeader, SearchInput, SegmentedControl, surfaceClass } from '../components/ui';
 import { notifyIdentificationChanged } from '../contexts/identification-pending';
 import { useAuth } from '../hooks/use-auth';
 import { collectiveError } from '../lib/collective-text';
@@ -172,7 +172,7 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
         headingLevel={headingLevel}
         title="Por identificar"
         eyebrow={user?.tenant?.name ? `Catálogo · ${user.tenant.name}` : 'Catálogo'}
-        subtitle="Productos que los agricultores reportaron desde el teléfono y no están en el catálogo. Usted propone la identificación y el agricultor confirma el vínculo en su aplicación: hasta entonces, su inventario y sus compras no cambian. Nada se identifica solo por parecido."
+        subtitle="Productos reportados desde el teléfono que aún no están en el catálogo. El agricultor confirma el vínculo en su aplicación antes de que cambie su inventario."
       />
       {nav}
       {message && <Notice kind="ok">{message}</Notice>}
@@ -252,28 +252,20 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
                 />
               </div>
             ) : (
-              <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
+              <div className="flex flex-col gap-5">
                 <div className={`${surfaceClass} min-w-0 p-2`}>
-                  <ul className="space-y-1" aria-label="Solicitudes pendientes">
+                  <ul className="flex gap-2 overflow-x-auto pb-0.5" aria-label="Solicitudes pendientes">
                     {visiblePending.map((request) => (
                       <PendingItem key={request.id} request={request} selected={selected?.id === request.id} onSelect={() => select(request.id)} />
                     ))}
                   </ul>
-                  <button
-                    type="button"
-                    onClick={() => openTab('identificados')}
-                    className="mt-1 flex min-h-12 w-full items-center justify-between gap-3 border-t border-line px-4 py-3 text-left font-semibold text-ink hover:bg-sunken focus-visible:outline-2"
-                  >
-                    Ya identificados
-                    <Icon d={ICON.chevronRight} className="h-5 w-5" />
-                  </button>
                 </div>
                 {selected && (
                   <section
                     ref={panelRef}
                     tabIndex={-1}
                     aria-label={`Identificar «${selected.local_name}»`}
-                    className={`${surfaceClass} min-w-0 scroll-mt-4 px-5 py-6 focus:outline-none focus-visible:outline-2 sm:px-8 lg:sticky lg:top-6`}
+                    className={`${surfaceClass} min-w-0 scroll-mt-4 px-5 py-6 focus:outline-none focus-visible:outline-2 sm:px-8`}
                     data-testid="identification-panel"
                   >
                     <RequestPanel key={selected.id} request={selected} onDone={(text) => void done(text)} />
@@ -282,7 +274,7 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
               </div>
             )
           ) : (
-            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
+            <div className={`grid items-start gap-5 ${correcting ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : 'grid-cols-1'}`}>
               <div className={`${surfaceClass} min-w-0 overflow-hidden`} data-testid="identified">
                 {linkedError ? (
                   <DataState compact state="error" description={linkedError} onRetry={() => void loadLinked()} />
