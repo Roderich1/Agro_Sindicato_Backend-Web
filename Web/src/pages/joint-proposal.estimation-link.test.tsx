@@ -11,7 +11,7 @@ import { campaignsService } from '../services/campaigns.service';
 import { estimationService } from '../services/estimation.service';
 import { line, proposalWith } from '../test/fixtures';
 import { CAMPAIGN, renderAt } from '../test/render';
-import type { Proposal, ProposalSummary } from '../types/collective';
+import type { CollectiveSummary, Proposal, ProposalLine, ProposalSummary, SummaryCell } from '../types/collective';
 import type { Run } from '../types/estimation';
 import type { EstimationLinkActionResult, EstimationLinkView, ProposalSelection } from '../types/estimation-link';
 import { JointProposalPage } from './joint-proposal.page';
@@ -19,6 +19,7 @@ import { JointProposalPage } from './joint-proposal.page';
 vi.mock('../services/collective.service', () => ({
   collectiveService: {
     proposals: vi.fn(),
+    summary: vi.fn(),
     generateProposal: vi.fn(),
     proposal: vi.fn(),
     proposalEstimationReference: vi.fn(),
@@ -82,6 +83,35 @@ function serve(view: EstimationLinkView, selection: ProposalSelection = selectio
   vi.mocked(collectiveService.proposalSelection).mockResolvedValue(selection);
 }
 
+function publishedConsumption(line: ProposalLine, amount: string, overrides: Partial<SummaryCell> = {}): SummaryCell {
+  return {
+    projection_type: 'CONSUMPTION_TOTAL',
+    product_ref: line.product_ref,
+    product_name: line.product_name,
+    base_unit: line.base_unit,
+    presentation_unit: line.presentation_unit,
+    status: 'DISCLOSED',
+    total_base: amount,
+    total_presentation: null,
+    contributors: null,
+    data_as_of: null,
+    released_at: null,
+    pending_changes: false,
+    ...overrides,
+  };
+}
+
+function consumptionSummary(cells: SummaryCell[]): CollectiveSummary {
+  return {
+    contractVersion: 1,
+    campaign: DRAFT.campaign,
+    disclosure: { ...DRAFT.disclosure, threshold: 3 },
+    seal: null,
+    coverage: null,
+    cells,
+  };
+}
+
 const cell = (name: string, unit: 'ML' | 'G' = 'ML') => within(screen.getByTestId(`line-${name}-${unit}`)).getByTestId('reference');
 const box = (name: string, unit: 'ML' | 'G' = 'ML') => within(screen.getByTestId(`line-${name}-${unit}`)).getByTestId('select-product') as HTMLInputElement;
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
@@ -115,11 +145,52 @@ describe('Borrador de propuesta: referencia de consumo estimado fijada (E3)', ()
     renderAt(<JointProposalPage />, { path: PATH });
     await screen.findByRole('button', { name: 'Obtener referencia' });
     expect(collectiveService.estimationLink).toHaveBeenCalledTimes(2);
+    expect(collectiveService.summary).not.toHaveBeenCalled();
     expect(collectiveService.proposalSelection).toHaveBeenCalledTimes(2);
     expect(collectiveService.prepareEstimationLink).not.toHaveBeenCalled();
     expect(collectiveService.clearEstimationLink).not.toHaveBeenCalled();
     expect(collectiveService.saveProposalSelection).not.toHaveBeenCalled();
     expect(estimationService.run).not.toHaveBeenCalled();
+  });
+
+  it('muestra el avance por unidad contra el valor fijado, incluso cuando lo alcanza o supera', async () => {
+    const draft = {
+      ...DRAFT,
+      lines: [...DRAFT.lines, line({ position: 2, product_ref: 'p-3', product_name: 'Yeso', base_unit: 'G', presentation_unit: 'KG' })],
+    };
+    serve(linkViewFor(draft, [available('100000'), available('100000'), available('100000')]), selectionFor(draft), [draft]);
+    vi.mocked(collectiveService.summary).mockResolvedValueOnce(consumptionSummary([
+      publishedConsumption(draft.lines[0]!, '75000'),
+      publishedConsumption(draft.lines[1]!, '100000'),
+      publishedConsumption(draft.lines[2]!, '120000'),
+      publishedConsumption(draft.lines[2]!, '900000', { projection_type: 'DECLARED_NEED' }),
+    ]));
+    renderAt(<JointProposalPage />, { path: PATH });
+    const rows = await screen.findAllByTestId('consumption-progress');
+    expect(rows).toHaveLength(3);
+    expect(within(cell('Glifosato')).getByTestId('consumption-progress').textContent).toBe('Publicado: 75 L · 75 %');
+    expect(within(cell('Urea', 'G')).getByTestId('consumption-progress').textContent).toBe('Publicado: 100 KG · 100 % · Alcanzó');
+    expect(within(cell('Yeso', 'G')).getByTestId('consumption-progress').textContent).toBe('Publicado: 120 KG · 120 % · Superó');
+    expect(collectiveService.summary).toHaveBeenCalledExactlyOnceWith(CAMPAIGN.id, expect.any(AbortSignal));
+  });
+
+  it('oculta consumos retirados y evita calcular porcentajes para una estimación cero', async () => {
+    serve(linkViewFor(DRAFT, [available('0'), available('100000')]));
+    vi.mocked(collectiveService.summary).mockResolvedValueOnce(consumptionSummary([
+      publishedConsumption(DRAFT.lines[0]!, '12000'),
+      publishedConsumption(DRAFT.lines[1]!, '69000', { status: 'WITHDRAWN_AFTER_SEAL' }),
+    ]));
+    renderAt(<JointProposalPage />, { path: PATH });
+    await screen.findAllByTestId('consumption-progress');
+    expect(within(cell('Glifosato')).getByTestId('consumption-progress').textContent).toBe('Publicado: 12 L · Estimación cero');
+    expect(within(cell('Urea', 'G')).getByTestId('consumption-progress').textContent).toBe('Comparación no disponible');
+  });
+
+  it('avisa cuando el cálculo fijado pertenece a otra campaña', async () => {
+    serve({ ...LINKED, run: { ...LINKED.run!, target: { ...LINKED.run!.target, campaign_ref: 'otra-campaña' } } });
+    renderAt(<JointProposalPage />, { path: PATH });
+    await screen.findAllByText('Comparación no disponible');
+    expect(collectiveService.summary).not.toHaveBeenCalled();
   });
 
   it('«Obtener referencia» recupera una ejecución ya calculada (LINKED_EXISTING_RUN), con un request_id nuevo en cada intento', async () => {

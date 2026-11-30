@@ -7,9 +7,10 @@ import { REASON_TEXT, RESULT_STATUS_TEXT, VALIDITY_REASON_TEXT } from '../../lib
 import { groupAndSortByUnit } from '../../lib/need-sort';
 import { normalizeName } from '../../lib/product-text';
 import { formatBaseValue, formatDecimalQuantity, formatQuantity, formatRoundedEstimate } from '../../lib/quantity';
-import type { ProposalLine } from '../../types/collective';
+import type { ProposalLine, SummaryCell } from '../../types/collective';
 import { linkLineOf, type DetailProps, type LinkLoad } from './joint-proposal.types';
 import { LinkBanner, ReferenceNote, SelectionBar } from './proposal-link-banner';
+import { consumptionKey, consumptionProgress, useProposalConsumption } from './proposal-consumption';
 
 type ProposalLineFilter = 'all' | 'L' | 'KG' | 'hidden' | 'selected';
 
@@ -26,6 +27,7 @@ export function ProposalDetail(props: DetailProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ProposalLineFilter>('all');
   const view = link?.status === 'ready' ? link.view : null;
+  const consumption = useProposalConsumption(proposal, view);
   const messages = view ? comparisonMessages(view) : { shared: null, perLine: new Map<number, string>() };
   const chosen = selection?.status === 'ready' ? new Set(selection.chosen) : null;
 
@@ -187,7 +189,13 @@ export function ProposalDetail(props: DetailProps) {
                           <td className="align-middle max-sm:border-0 max-sm:p-0 max-sm:pt-3 sm:min-w-56 sm:pr-5 sm:text-right md:pr-8">
                             <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted sm:hidden">Consumo estimado</span>
                             <div data-testid="reference">
-                              <EstimateCell line={line} link={link} message={messages.perLine.get(line.position) ?? null} />
+                              <EstimateCell
+                                line={line}
+                                link={link}
+                                message={messages.perLine.get(line.position) ?? null}
+                                consumption={consumption?.get(consumptionKey(line.product_ref, line.base_unit))}
+                                loadingConsumption={consumption === undefined}
+                              />
                             </div>
                           </td>
                         </tr>
@@ -288,7 +296,13 @@ function LinesSummary({ lines }: { lines: ProposalLine[] }) {
  * comparables las cifras, se escribe su observación tal cual; la Web **no**
  * muestra porcentaje aunque el servidor lo calcule (E3-R7, H-09).
  */
-function EstimateCell({ line, link, message }: { line: ProposalLine; link: LinkLoad | null; message: string | null }) {
+function EstimateCell({ line, link, message, consumption, loadingConsumption }: {
+  line: ProposalLine;
+  link: LinkLoad | null;
+  message: string | null;
+  consumption: SummaryCell | undefined;
+  loadingConsumption: boolean;
+}) {
   if (!link || link.status === 'loading') return <span className="text-ink-muted">Cargando…</span>;
   if (link.status === 'error') return <span className="text-ink-muted">No disponible</span>;
   const ref = linkLineOf(link, line);
@@ -321,6 +335,7 @@ function EstimateCell({ line, link, message }: { line: ProposalLine; link: LinkL
       break;
   }
   if (!hasEstimateFigure(ref)) return short('Sin cifra');
+  const progress = e.state === 'AVAILABLE' ? consumptionProgress(consumption, e.estimate_base) : null;
   const comparison = ref.comparison;
   const needHidden = line.status !== 'DISCLOSED';
   return (
@@ -346,6 +361,17 @@ function EstimateCell({ line, link, message }: { line: ProposalLine; link: LinkL
           </span>
         )}
       </div>
+      {e.state === 'AVAILABLE' && !loadingConsumption && (
+        <p className="text-xs leading-snug text-ink-muted" data-testid="consumption-progress">
+          {progress ? (
+            <>
+              Publicado: <span className="font-semibold tabular-nums text-ink">{progress.consumed}</span>
+              {progress.percent && <span className="tabular-nums"> · {progress.percent}</span>}
+              {progress.status && <span> · {progress.status}</span>}
+            </>
+          ) : 'Comparación no disponible'}
+        </p>
+      )}
       {ref.scope.estimate && (
         <p className="text-sm text-ink-muted" data-testid="estimate-scope">
           {estimateScopeText(ref.scope.estimate)}
