@@ -27,6 +27,10 @@ export const envSchema = z.object({
     .enum(["true", "false"])
     .optional()
     .transform((value) => value === "true"),
+  // Recálculo de cifras divulgables independiente de las visitas a la Web.
+  COLLECTIVE_SUMMARY_REFRESH_INTERVAL_MS: optionalText(
+    z.union([z.literal("disabled"), z.coerce.number().int().min(60_000).max(3_600_000)]),
+  ),
   // Sync v1 fingerprint HMAC (base64, >= 32 bytes) and its internal version.
   // Without a key, Sync v1 writes answer 503 (admission closed).
   SYNC_V1_FINGERPRINT_KEY: optionalText(z.string()),

@@ -58,7 +58,7 @@ describe('Campañas de la sesión en caché (CampaignProvider)', () => {
 
   it('Resumen → Campañas → Necesidades → Histórico: una sola GET /campaigns y una sola /campaigns/active (StrictMode)', async () => {
     app('/colectivo/resumen');
-    await waitFor(() => expect(collectiveService.summary).toHaveBeenCalledWith(CAMPAIGN_IDS.worstActive));
+    await waitFor(() => expect(collectiveService.publishedSummary).toHaveBeenCalledWith(CAMPAIGN_IDS.worstActive, expect.any(AbortSignal)));
     clickMenu('Campañas');
     await screen.findByTestId(`campaign-row-${fixtures.LONG_CAMPAIGN_NAME}`);
     // Rediseño v2 (lámina 03): «Necesidades y propuestas» se llama «Borrador de compra» en el menú.
@@ -74,8 +74,8 @@ describe('Campañas de la sesión en caché (CampaignProvider)', () => {
 
   it('?campaign= sigue mandando sobre la campaña activa', async () => {
     app(`/colectivo/resumen?campaign=${CAMPAIGN_IDS.worstClosedSealed}`);
-    await waitFor(() => expect(collectiveService.summary).toHaveBeenCalledWith(CAMPAIGN_IDS.worstClosedSealed));
-    expect(collectiveService.summary).not.toHaveBeenCalledWith(CAMPAIGN_IDS.worstActive);
+    await waitFor(() => expect(collectiveService.publishedSummary).toHaveBeenCalledWith(CAMPAIGN_IDS.worstClosedSealed, expect.any(AbortSignal)));
+    expect(collectiveService.publishedSummary).not.toHaveBeenCalledWith(CAMPAIGN_IDS.worstActive, expect.any(AbortSignal));
     expect((screen.getByLabelText('Campaña') as HTMLSelectElement).value).toBe(CAMPAIGN_IDS.worstClosedSealed);
   });
 

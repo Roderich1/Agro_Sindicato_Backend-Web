@@ -27,6 +27,7 @@ import {
   unusablePasswordHash,
 } from "@/modules/sync-v1/test-support/sync-v1-test-app";
 import { CollectiveConfig } from "./application/collective-config";
+import { CollectiveSummaryRefreshWorker } from "./application/collective-summary-refresh.worker";
 
 const postgresUrl =
   process.env["NEEDS_VALIDITY_PG_TEST_URL"] ?? process.env["F07_SEAL_PG_TEST_URL"];
@@ -269,6 +270,64 @@ describePostgres("Declared-need validity, round reset and estimation comparison 
       expect(sealed.status).toBe(200);
     }
   }
+
+  it("refreshes published figures without writes from automatic reads", async () => {
+    clock.set("2026-10-15T14:00:00.000Z");
+    const campaignId = randomUUID();
+    await prisma.agriculturalCampaign.create({
+      data: { id: campaignId, tenantId: f.tenantA, name: "Resumen automático",
+        status: "ABIERTA", isActive: true, startDate: new Date("2026-09-01T00:00:00Z") },
+    });
+    const productId = f.products.solidA;
+    for (const farmer of farmers.slice(0, 3)) {
+      expect((await push(farmer, {
+        campaignId, productId, type: "DECLARED_NEED", unit: "G",
+        quantity: "5000", validUntil: "2026-10-16", roundVersion: 1,
+      })).res.body.outcome).toBe("APPLIED");
+    }
+
+    const path = `/api/v1/collective/campaigns/${campaignId}/summary/published`;
+    const read = () => http().get(path).set(auth(director));
+    const stored = () => prisma.collectiveRelease.findMany({
+      where: { campaignId },
+      select: { id: true, withdrawnAt: true },
+    });
+    expect((await http().get(path).set(auth(farmers[0]!))).status).toBe(403);
+    expect((await http().get(`/api/v1/collective/campaigns/${f.campaigns.openB}/summary/published`).set(auth(director))).status).toBe(404);
+
+    const pending: Res = await read();
+    expect(pending.status).toBe(200);
+    expect(pending.body.cells).toEqual([expect.objectContaining({ total_base: null, contributors: null })]);
+    expect(pending.body.coverage.members_with_contribution).toBe(0);
+    expect(await stored()).toEqual([]);
+
+    const worker = app.get(CollectiveSummaryRefreshWorker);
+    await worker.runOnce();
+    const published = await stored();
+    expect(published).toHaveLength(1);
+    const current: Res = await read();
+    expect(current.body.cells).toEqual([expect.objectContaining({ status: "DISCLOSED", total_base: "15000", contributors: 3 })]);
+    await worker.runOnce();
+    expect(await stored()).toEqual(published);
+
+    clock.set("2026-10-17T09:00:00.000Z");
+    const expired: Res = await read();
+    expect(expired.body.cells).toEqual([]);
+    expect(await stored()).toEqual(published);
+
+    clock.set("2026-10-16T14:00:00.000Z");
+    expect((await push(farmers[0]!, { campaignId, productId, type: "DECLARED_NEED", unit: "G", action: "CANCEL" })).res.body.outcome).toBe("APPLIED");
+    expect((await read()).body.cells).toEqual([expect.objectContaining({ total_base: null, contributors: null })]);
+    expect(await stored()).toEqual(published);
+    await worker.runOnce();
+    expect((await stored())[0]?.withdrawnAt).not.toBeNull();
+
+    const call = await createAndOpenCall(campaignId, [productId], 86_400_000);
+    expect((await http().post(`${CALLS}/${call}/close`).set(auth(director2)).send({ confirmed: true })).status).toBe(200);
+    expect((await read()).body.cells).toEqual([]);
+    const round = await prisma.declaredNeedRound.findFirstOrThrow({ where: { campaignId } });
+    expect(round.roundVersion).toBe(2);
+  });
 
   it("handles validity expiration by server clock, renewal (no double-count), withdrawal and legacy compatibility", async () => {
     clock.set("2026-10-15T14:00:00.000Z"); // 2026-10-15 10:00 UTC-4

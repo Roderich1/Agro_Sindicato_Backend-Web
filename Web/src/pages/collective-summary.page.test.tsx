@@ -8,7 +8,7 @@ import { CAMPAIGN, renderAt } from '../test/render';
 import { CollectiveSummaryPage } from './collective-summary.page';
 
 vi.mock('../services/collective.service', () => ({
-  collectiveService: { summary: vi.fn(), sealState: vi.fn(), seal: vi.fn() },
+  collectiveService: { publishedSummary: vi.fn(), sealState: vi.fn(), seal: vi.fn() },
 }));
 vi.mock('../services/campaigns.service', () => ({ campaignsService: { list: vi.fn() } }));
 
@@ -29,7 +29,7 @@ describe('Resumen colectivo', () => {
   });
 
   it('versión sellada: se identifica, la cobertura es la del sellado y una cifra retirada tras sellar no aparece', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue({
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue({
       ...summaryWith([
         cell({ product_name: 'Urea', base_unit: 'G', total_base: '25000', total_presentation: '25', contributors: 3 }),
         // Aunque llegara un total, una cifra retirada tras sellar no se muestra.
@@ -52,17 +52,17 @@ describe('Resumen colectivo', () => {
   });
 
   it('POLICY_PENDING: no hay tablas, ni cifras, ni cobertura', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(summaryWith([], 'POLICY_PENDING'));
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(summaryWith([], 'POLICY_PENDING'));
     renderAt(<CollectiveSummaryPage />, { path: PATH });
     // Rediseño v2 (lámina 05 §5).
     expect((await screen.findByTestId('policy-pending')).textContent).toMatch(/Sin datos disponibles/);
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByTestId('coverage')).toBeNull();
-    expect(collectiveService.summary).toHaveBeenCalledWith(CAMPAIGN.id);
+    expect(collectiveService.publishedSummary).toHaveBeenCalledWith(CAMPAIGN.id, expect.any(AbortSignal));
   });
 
   it('muestra publicadas, cero explícito, pendientes, supresión, revisión y desbordamiento sin inventar cifras', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(
       summaryWith([
         cell({ product_name: 'Urea', base_unit: 'G', total_base: '25000', total_presentation: '25', contributors: 3, data_as_of: '2026-10-16T10:00:00.000Z' }),
         cell({ product_name: 'Cero', total_base: '0', total_presentation: '0', contributors: 3 }),
@@ -108,7 +108,7 @@ describe('Resumen colectivo', () => {
   });
 
   it('distingue «Oculto por privacidad», «Sin cifra publicada» y un cero divulgado, y enlaza la cobertura', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(
       summaryWith([
         cell({ product_name: 'Cero', total_base: '0', total_presentation: '0', contributors: 3 }),
         cell({ product_name: 'Belator', status: 'SUPPRESSED_UNDER_THRESHOLD', total_base: '7000', contributors: 2 }),
@@ -142,15 +142,15 @@ describe('Resumen colectivo', () => {
   });
 
   it('un ?campaign= que no es UUID se ignora: se usa la campaña activa', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(summaryWith([]));
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(summaryWith([]));
     renderAt(<CollectiveSummaryPage />, { path: '/colectivo/resumen?campaign=..%2F..%2Fusers' });
     await screen.findAllByText(/Eso no significa cero/);
-    expect(collectiveService.summary).toHaveBeenCalledWith(CAMPAIGN.id);
-    expect(collectiveService.summary).not.toHaveBeenCalledWith(expect.stringContaining('users'));
+    expect(collectiveService.publishedSummary).toHaveBeenCalledWith(CAMPAIGN.id, expect.any(AbortSignal));
+    expect(collectiveService.publishedSummary).not.toHaveBeenCalledWith(expect.stringContaining('users'));
   });
 
   it('un dato no exacto del servidor se señala como error, no como cifra', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(
       summaryWith([cell({ product_name: 'Raro', total_base: '1.5', total_presentation: '0.0015', contributors: 3 })]),
     );
     renderAt(<CollectiveSummaryPage />, { path: PATH });
@@ -160,13 +160,13 @@ describe('Resumen colectivo', () => {
   });
 
   it('ausencia: sin celdas se explica que no es cero', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(summaryWith([]));
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(summaryWith([]));
     renderAt(<CollectiveSummaryPage />, { path: PATH });
     expect((await screen.findAllByText(/Eso no significa cero/)).length).toBe(2);
   });
 
   it('errores: 403 y sin conexión, sin datos residuales', async () => {
-    vi.mocked(collectiveService.summary).mockRejectedValueOnce(httpError(403));
+    vi.mocked(collectiveService.publishedSummary).mockRejectedValueOnce(httpError(403));
     renderAt(<CollectiveSummaryPage />, { path: PATH });
     // Rediseño v2 (lámina 05 §8).
     expect(await screen.findByText(/Su rol no tiene acceso a esta información/)).toBeTruthy();
@@ -174,7 +174,7 @@ describe('Resumen colectivo', () => {
   });
 
   it('sin conexión no encola nada y lo informa', async () => {
-    vi.mocked(collectiveService.summary).mockRejectedValueOnce(new AxiosError('Network Error', 'ERR_NETWORK'));
+    vi.mocked(collectiveService.publishedSummary).mockRejectedValueOnce(new AxiosError('Network Error', 'ERR_NETWORK'));
     renderAt(<CollectiveSummaryPage />, { path: PATH });
     await waitFor(() => expect(screen.getByText(/Sin conexión con el servidor/)).toBeTruthy());
     expect(localStorage.length).toBe(0);

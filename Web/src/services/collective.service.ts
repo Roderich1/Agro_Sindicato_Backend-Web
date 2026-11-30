@@ -27,6 +27,8 @@ const seg = encodeURIComponent;
  * sesión, nunca del cliente.
  */
 export const collectiveService = {
+  publishedSummary: (campaignId: string, signal?: AbortSignal) =>
+    api.get<CollectiveSummary>(`/collective/campaigns/${seg(campaignId)}/summary/published`, { signal }).then((r) => r.data),
   summary: (campaignId: string, signal?: AbortSignal) =>
     api.get<CollectiveSummary>(`/collective/campaigns/${seg(campaignId)}/summary`, { signal }).then((r) => r.data),
   closePreview: (campaignId: string) =>

@@ -7,7 +7,7 @@ import { downloadExcel, excelExport } from './exports';
 import { XLSX_MIME } from './xlsx-common';
 
 vi.mock('../services/collective.service', () => ({
-  collectiveService: { summary: vi.fn(), trends: vi.fn(), proposal: vi.fn(), estimationLink: vi.fn() },
+  collectiveService: { publishedSummary: vi.fn(), trends: vi.fn(), proposal: vi.fn(), estimationLink: vi.fn() },
 }));
 vi.mock('../services/estimation.service', () => ({ estimationService: { results: vi.fn(), run: vi.fn() } }));
 
@@ -34,9 +34,9 @@ describe('excelExport', () => {
   });
 
   it('resumen: pide la campaña y descarga el libro', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(summaryWith([cell({ product_name: 'Urea', base_unit: 'G', total_base: '25000', total_presentation: '25', contributors: 3 })]));
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(summaryWith([cell({ product_name: 'Urea', base_unit: 'G', total_base: '25000', total_presentation: '25', contributors: 3 })]));
     await downloadExcel('summary', 'campaign-1');
-    expect(collectiveService.summary).toHaveBeenCalledWith('campaign-1');
+    expect(collectiveService.publishedSummary).toHaveBeenCalledWith('campaign-1');
     expect(saved).toHaveLength(1);
     expect(saved[0]!.type).toBe(XLSX_MIME);
     const { sheetNames } = readXlsx(await bytesOf(saved[0]!));
@@ -81,7 +81,7 @@ describe('excelExport', () => {
 
   it('si la petición falla, no descarga nada y propaga el error', async () => {
     const error = new Error('403');
-    vi.mocked(collectiveService.summary).mockRejectedValue(error);
+    vi.mocked(collectiveService.publishedSummary).mockRejectedValue(error);
     await expect(downloadExcel('summary', 'campaign-1')).rejects.toBe(error);
     expect(saved).toHaveLength(0);
   });

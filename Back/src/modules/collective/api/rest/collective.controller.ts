@@ -37,4 +37,18 @@ export class CollectiveController {
   ) {
     return this.summary.execute(user.tenantId, campaignId);
   }
+
+  @Get(":campaignId/summary/published")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Lee el resumen divulgado sin publicar ni retirar cifras" })
+  @ApiResponse({ status: 200, schema: collectiveSummarySchema })
+  @Unauthenticated
+  @Forbidden
+  @NotFound
+  getPublished(
+    @CurrentUser() user: AuthenticatedPrincipal,
+    @Param("campaignId", new ParseUUIDPipe()) campaignId: string,
+  ) {
+    return this.summary.published(user.tenantId, campaignId);
+  }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { HeroCoverage } from '../components/a/coverage-figure';
 import { AppShell } from '../components/app-shell';
@@ -14,64 +14,41 @@ import {
   Icon,
   IconButton,
   StatusChip,
-  type DataStateKind,
+  Notice,
 } from '../components/ui';
 import { useIdentificationPending } from '../contexts/identification-pending';
 import { useAuth } from '../hooks/use-auth';
 import { useCampaign } from '../hooks/use-campaign';
 import { useSelectedCampaign } from '../hooks/use-selected-campaign';
+import { useRefreshResource } from '../hooks/use-refresh-resource';
+import { useVisibleRefresh } from '../hooks/use-visible-refresh';
 import { collectiveError } from '../lib/collective-text';
 import { reportDisclosureMode } from '../lib/data-mode';
 import { CAMPAIGNS_PATH, COLLECTIVE_PATHS } from '../lib/navigation';
 import { collectiveService } from '../services/collective.service';
-import type { CollectiveSummary } from '../types/collective';
 import { heroStats } from './collective-summary/summary-helpers';
 import { ConsumptionCard, NeedsSection, PendingActions, SummaryError, VersionCard } from './collective-summary/summary-sections';
 
-/**
- * F07-WEB-02 (#24): resumen de la campaña por producto canónico.
- * `GET …/summary` sobre una campaña sin sellar ejecuta la decisión de
- * divulgación en el servidor: una sola llamada por campaña y visita.
- */
+/** Resumen de cifras autorizadas de la campaña seleccionada. */
 export function CollectiveSummaryPage() {
   const { user, logout } = useAuth();
   const { campaigns, selected, select, error: campaignsError, refresh: refreshCampaigns } = useSelectedCampaign();
   const { activeCampaign, isLoading: activeLoading, error: activeError } = useCampaign();
   const pendingIdentification = useIdentificationPending();
-  const [summary, setSummary] = useState<CollectiveSummary | null>(null);
-  const [error, setError] = useState<{ kind: DataStateKind; text: string } | null>(null);
-  const [loading, setLoading] = useState(false);
-  const current = useRef<string | null>(null);
-  const requested = useRef<string | null>(null);
-
-  const load = useCallback(async (campaignId: string) => {
-    setLoading(true);
-    setError(null);
-    setSummary(null);
-    try {
-      const data = await collectiveService.summary(campaignId);
-      if (current.current !== campaignId) return;
-      reportDisclosureMode(data.disclosure.mode);
-      setSummary(data);
-    } catch (err) {
-      if (current.current !== campaignId) return;
-      setError({ kind: dataStateKindForError(err), text: collectiveError(err, 'No fue posible cargar el resumen colectivo.') });
-    } finally {
-      if (current.current === campaignId) setLoading(false);
-    }
-  }, []);
-
+  const read = useCallback((signal: AbortSignal) => collectiveService.publishedSummary(selected!, signal), [selected]);
+  const key = selected && JSON.stringify([user?.id, user?.tenantId, user?.role, selected]);
+  const { data: summary, error, refresh } = useRefreshResource(key, read);
+  const load = useCallback(() => void refresh(), [refresh]);
+  useVisibleRefresh(load, Boolean(selected));
   useEffect(() => {
-    current.current = selected;
-    if (!selected || requested.current === selected) return;
-    requested.current = selected;
-    void Promise.resolve().then(() => load(selected));
-  }, [selected, load]);
+    if (summary) reportDisclosureMode(summary.disclosure.mode);
+  }, [summary]);
+  const loading = Boolean(selected && !summary && !error);
 
   const campaign = campaigns.find((entry) => entry.id === selected) ?? null;
   const noActive = !activeLoading && !activeError && activeCampaign === null;
   const status = summary?.campaign.status ?? campaign?.status ?? null;
-  const isActiveCampaign = Boolean(selected && activeCampaign && activeCampaign.id === selected);
+  const isActiveCampaign = Boolean(status === 'ABIERTA' && selected && activeCampaign && activeCampaign.id === selected);
   const proposalsUrl = selected ? `${COLLECTIVE_PATHS.proposals}?campaign=${encodeURIComponent(selected)}` : COLLECTIVE_PATHS.proposals;
   const tenant = user?.tenant?.name;
   const policyPending = summary?.disclosure.mode === 'POLICY_PENDING';
@@ -102,7 +79,7 @@ export function CollectiveSummaryPage() {
           actions={
             selected ? (
               <>
-                <IconButton label="Actualizar" icon={ICON.refresh} variant="on-dark" onClick={() => void load(selected)} disabled={loading} />
+                <IconButton label="Actualizar" icon={ICON.refresh} variant="on-dark" onClick={load} disabled={loading} />
                 <ExportButtons kind="summary" reference={selected} disabled={!summary || loading || policyPending} variant="on-dark" shortLabel />
               </>
             ) : undefined
@@ -149,11 +126,13 @@ export function CollectiveSummaryPage() {
           </Card>
         )}
 
-        {error && !loading && (
+        {Boolean(error) && !summary && (
           <Card>
-            <SummaryError kind={error.kind} text={error.text} onRetry={selected ? () => void load(selected) : undefined} onLogout={() => void logout()} />
+            <SummaryError kind={dataStateKindForError(error)} text={collectiveError(error, 'No fue posible cargar el resumen colectivo.')} onRetry={selected ? load : undefined} onLogout={() => void logout()} />
           </Card>
         )}
+
+        {Boolean(error) && summary && <Notice kind="warn" compact>No se pudo actualizar el resumen. Se muestran los últimos datos disponibles.</Notice>}
 
         {(summary || noActive) && !loading && (
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,22rem)] xl:grid-rows-[auto_1fr] xl:items-start">

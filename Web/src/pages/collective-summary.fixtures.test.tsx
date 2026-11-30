@@ -9,7 +9,7 @@ import { collectiveService } from '../services/collective.service';
 import { CollectiveSummaryPage } from './collective-summary.page';
 
 vi.mock('../services/collective.service', () => ({
-  collectiveService: { summary: vi.fn(), sealState: vi.fn(), seal: vi.fn(), proposals: vi.fn(), generateProposal: vi.fn() },
+  collectiveService: { publishedSummary: vi.fn(), sealState: vi.fn(), seal: vi.fn(), proposals: vi.fn(), generateProposal: vi.fn() },
 }));
 vi.mock('../services/campaigns.service', () => ({
   campaignsService: { list: vi.fn(), active: vi.fn(), create: vi.fn(), update: vi.fn(), open: vi.fn(), close: vi.fn() },
@@ -20,7 +20,7 @@ const QUANTITY = /\d[\d.,]*\s?(L|KG)\b/;
 
 function show(fixture: SummaryFixture, options: { active?: SummaryFixture['active']; strict?: boolean } = {}) {
   vi.mocked(campaignsService.list).mockResolvedValue(fixture.campaigns);
-  vi.mocked(collectiveService.summary).mockResolvedValue(fixture.summary);
+  vi.mocked(collectiveService.publishedSummary).mockResolvedValue(fixture.summary);
   if (fixture.sealState) vi.mocked(collectiveService.sealState).mockResolvedValue(fixture.sealState);
   return renderWithFixture(<CollectiveSummaryPage />, {
     route: '/colectivo/resumen',
@@ -106,7 +106,7 @@ describe('Resumen con fixtures de casos extremos (break-ui)', () => {
     show(fixtures.worst, { strict: true });
     await screen.findByTestId('pending-actions');
     expect(collectiveService.sealState).not.toHaveBeenCalled();
-    expect(collectiveService.summary).toHaveBeenCalledTimes(1);
+    expect(collectiveService.publishedSummary).toHaveBeenCalledTimes(1);
     expectNoWrites();
   });
 
