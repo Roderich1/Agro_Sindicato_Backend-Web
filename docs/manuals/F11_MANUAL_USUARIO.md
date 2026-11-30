@@ -7,7 +7,7 @@
 | Estado | **Borrador revisable de F11** (BE #53). No es un release. GATE-F11 no se evalúa con este documento |
 | Fecha de redacción | 2026-10-19 |
 | Actualización | 2026-10-24: funciones de F03, RF-13, RF-03, F07 y F08 que ve el usuario (§1.1, §1.2, §2.1, §3, §6, §7, §9.5 y §9.6). 2026-10-27: bloque 2 (D-03, D-04, E-15, D-07, E-12) en §1, §1.1, §2, §3, §4, §11, §12 y §13. 2026-10-28: D-03 con anulaciones demostradas (§2, §2.1, §3 y §11), referencias de la composición probada `fb331c6` y comprobaciones en EMULADOR del bloque 2 (§1.1, §3, §4.1, §4.2, §12 y §13). 2026-10-31: copias previas a restauraciones tras F08-PREV-01 (§7.5, §12 y §13). **2026-11-03: estimación del consumo, F12 (§4.4, §9.4, §9.7, §11, §12 y §13)** |
-| Versión descrita | App móvil Mobile `1d77c14`; Central y Web Backend `4bcb1ea`. La redacción del 2026-10-19 describía Mobile `463d3ec` y Backend `2a69fe6` (código `f0b55ee`). **Sólo las partes marcadas como bloque 2 describen el código del bloque 2**: los PR Mobile #156 (D-03, `323f393`; documentación posterior en `7a56656`), #157 (D-04, `b4b548b`), #158 (E-15, `3f70a48`), #159 (D-07, `0ea59aa`) y #160 (E-12, `f32eb97`; la rama incorpora D-07 con el merge `656c645` y documentación hasta `8718e9e`). Su composición probada es Mobile `fb331c6`. Se integraron el 2026-10-28 en Mobile `main` `186f473`, cuyo código es idéntico al de esa composición. Esas partes son: §1 (párrafo *Crear el PIN al terminar*), §1.1 (apartados *Crear el PIN durante la activación* y *Volver a la operación pendiente*, una fila de la tabla y el párrafo *Olvidé el PIN*), §2 (una viñeta), §2.1 (una viñeta), §3 (apartados de la aplicación con fecha pasada y de la transferencia), §4.1, §4.2, una viñeta de §4.3, tres límites de §11, los puntos 8 y 9 de §12 y cuatro filas de §13. **§7.5 describe Mobile `main` `774ae88`** (F08-PREV-01, PR Mobile #173, integrado el 2026-10-31). **§4.4 describe Mobile `main` `5b5b318`**, y **§9.4 (referencia de la estimación) y §9.7 describen Backend y Web `main` `075a511`** (F12, 2026-11-03). **Todo lo demás sigue describiendo Mobile `1d77c14`.** **Limitación declarada:** los cambios de X01 y del bloque 1 (#149, #150–#154) **todavía no están descritos** en este manual; algunos textos y rutas de las partes no actualizadas ya no coinciden con `fb331c6` |
+| Versión descrita | App móvil Mobile `1d77c14`; Central y Web Backend `4bcb1ea`. La redacción del 2026-10-19 describía Mobile `463d3ec` y Backend `2a69fe6` (código `f0b55ee`). **Sólo las partes marcadas como bloque 2 describen el código del bloque 2**: los PR Mobile #156 (D-03, `323f393`; documentación posterior en `7a56656`), #157 (D-04, `b4b548b`), #158 (E-15, `3f70a48`), #159 (D-07, `0ea59aa`) y #160 (E-12, `f32eb97`; la rama incorpora D-07 con el merge `656c645` y documentación hasta `8718e9e`). Su composición probada es Mobile `fb331c6`. Se integraron el 2026-10-28 en Mobile `main` `186f473`, cuyo código es idéntico al de esa composición. Esas partes son: §1 (párrafo *Crear el PIN al terminar*), §1.1 (apartados *Crear el PIN durante la activación* y *Volver a la operación pendiente*, una fila de la tabla y el párrafo *Olvidé el PIN*), §2 (una viñeta), §2.1 (una viñeta), §3 (apartados de la aplicación con fecha pasada y de la transferencia), §4.1, §4.2, una viñeta de §4.3, tres límites de §11, los puntos 8 y 9 de §12 y cuatro filas de §13. **§7.5 describe Mobile `main` `774ae88`** (F08-PREV-01, PR Mobile #173, integrado el 2026-10-31). **§4.4 describe Mobile `main` `5b5b318`**, y **§9.4 (referencia de la estimación) y §9.7 describen Backend y Web `main` `075a511`** (F12, 2026-11-03). **Las instrucciones de Mobile 1.1.0 se detallan en la nota de actualización. Las demás secciones conservan su referencia de versión.** **Limitación declarada:** los cambios de X01 y del bloque 1 (#149, #150–#154) **todavía no están descritos** en este manual; algunos textos y rutas de las partes no actualizadas ya no coinciden con `fb331c6` |
 | Manual técnico | [`F11_MANUAL_TECNICO.md`](F11_MANUAL_TECNICO.md) (BE #54): instalación, configuración, respaldos del servidor y recuperación |
 | Revisión | Sesión A, el recorrido de usuario. Las decisiones las toma Roderich Rendón |
 
@@ -16,6 +16,8 @@
 - No se usó ningún teléfono ni se arrancó ningún servicio.
 - Cuando una pantalla o un paso no tiene una prueba fechada en un dispositivo, se marca **[Verificar]**.
 - **La versión `463d3ec` se probó en un teléfono el 2026-10-19:** activación, subida y restauración desde la nube, comparación de la copia y liberación de la cola (Backend `docs/evidence/F08_BKP_07_B2_ENSAYO_REAL.md` §2, POCO X5 Pro). Las demás pantallas tienen sus ensayos físicos en versiones anteriores, que se citan en cada sección. Desde `27c4654`, la app sólo cambió los rótulos de las cifras netas, la bitácora del chaco y el CSV.
+- **Actualización para Mobile 1.1.0.** Los pasos de PIN, confirmaciones locales, clave de respaldo y necesidades declaradas corresponden a esta versión. Las pruebas de fechas anteriores se citan como evidencia de las versiones que se probaron entonces.
+
 - **Las funciones añadidas el 2026-10-24** (PIN del titular, «Recuperar acceso», reversión con motivo y PIN, «Operaciones tardías», respaldo cifrado con clave de recuperación y copias previas a restauraciones) se probaron en el POCO X5 Pro el 2026-10-24, en tres rondas (Mobile `docs/evidence/F01_F08_DEVICE_COMPOSICION_2026-10-24.md`). La tercera ronda usó una composición (`8b53ad8`) cuyo código de la app (`lib/`, `android/` y `pubspec.yaml`) es igual al de `1d77c14`. La segunda difiere sólo en el aviso de «Registrar para revisión» (§2.1). Lo que quedó sin probar en el teléfono se marca **[Verificar]**.
 - **Sesión DEVICE final del 2026-10-24** (POCO X5 Pro, APK de `1d77c14`; Mobile `docs/evidence/F01_F08_DEVICE_FINAL_2026-10-24.md`, todavía sin integrar en `main`): el aviso de «Registrar para revisión» corregido, la compra tardía sin red, la reversión de una compra sin red, el rechazo `CAMPAIGN_SEALED` y la restauración en una instalación nueva con la copia cifrada desde Backblaze B2. Se citan en cada sección.
 - **Bloque 2** (D-03, D-04, E-15, D-07 y E-12): son **decisiones del autor, Roderich Rendón, del 2026-10-27**. La de D-03 se amplió el 2026-10-28 con las anulaciones demostradas, también para las operaciones tardías (decisión del autor del 2026-10-28). Sólo las partes marcadas como bloque 2 están actualizadas (ver la fila *Versión descrita* de la cabecera); el resto del manual sigue en `1d77c14`.
@@ -61,7 +63,7 @@ La primera vez hay que **activar en línea** con la cuenta que le dio el sindica
 
 Pulse «Confirmar titular».
 
-**Crear el PIN al terminar (bloque 2, E-12).** En una instalación nueva, justo después de «Confirmar titular», la app abre «PIN del titular» y recomienda crear el PIN **sin volver a escribir la contraseña**, porque acaba de confirmarla al activar. Es opcional: puede pulsar «Ahora no». Los pasos y los mensajes están en el primer apartado de §1.1.
+**PIN opcional.** Al confirmar el titular puede entrar a Inicio. Si desea configurar el PIN, vaya a Ajustes y datos › PIN del titular.
 
 **Cambiar la modalidad después:**
 - Se hace en Operaciones › «Modo de uso». No borra ni reasigna registros y no necesita conexión.
@@ -100,104 +102,18 @@ Tres cosas distintas, que no se sustituyen entre sí:
 | Qué | Para qué sirve | Qué **no** hace |
 |---|---|---|
 | **Contraseña de la cuenta** | Entrar en línea: activar, «Recuperar acceso», configurar el PIN | No autoriza reversiones ni descifra respaldos |
-| **PIN del titular** (6 dígitos) | Autorizar en este teléfono, también sin conexión, lo que sólo aprueba el titular: revertir y revisar operaciones tardías | No entra en línea y no descifra respaldos |
-| **Clave de recuperación del respaldo** (§7.2) | Descifrar sus copias en la nube | No es la contraseña ni el PIN |
+| **PIN del titular** (6 dígitos) | Credencial opcional, configurable en Ajustes y datos | Independiente de la cuenta y de la clave de recuperación |
+| **Clave de recuperación del respaldo** (§7.2) | Descifrar sus copias en la nube | Cada copia requiere la clave con que se creó |
 
-Recuperar una no recupera las otras.
+#### Configurar o restablecer el PIN
 
-#### Crear el PIN durante la activación (bloque 2, E-12)
+Entre en Ajustes y datos › PIN del titular, confirme su cuenta en línea e introduzca dos veces un PIN de seis dígitos. Puede realizar este paso cuando lo desee.
 
-Decisión del autor, Roderich Rendón, del 2026-10-27. Textos de Mobile `lib/presentation/screens/owner_credential_screen.dart` y `owner_setup_screen.dart` en `fb331c6`.
+#### Confirmar una operación local
 
-**Cuándo aparece:** sólo en una instalación nueva, justo después de activar en línea (§1) y de pulsar «Confirmar titular», y sólo si en este teléfono todavía no hay un PIN de ese titular. La pantalla se llama «PIN del titular» y empieza con «Titular vinculado.» y el aviso de la modalidad, por ejemplo: «Titular vinculado. Usa inventario compartido; puede cambiarlo en Operaciones › Más › Modo de uso.»
+Al revertir una compra, aplicación o transferencia, o al corregir el lote o vencimiento, escriba el motivo, revise el efecto y pulse «Confirmar». Para revisar una operación tardía o volver a ver o cambiar la clave del respaldo, basta confirmar. Las tardías conservan el motivo con el que se registraron.
 
-**Lo que explica la app:**
-- «Le recomendamos crear ahora el PIN del titular. Con él, el titular autoriza en este teléfono, incluso sin conexión, las acciones que sólo él puede aprobar: revertir una operación o revisar una operación tardía.»
-- «Acaba de confirmar su cuenta en línea, así que ahora no hace falta volver a escribir la contraseña. Si lo deja para después, tendrá que confirmar la cuenta en línea con su correo y su contraseña.»
-- «El PIN no se guarda en el respaldo y no sirve para descifrar copias: la clave de recuperación del respaldo es otra. Tampoco reemplaza la contraseña de su cuenta.»
-
-**Crear el PIN:**
-1. «Elija un PIN de 6 dígitos que no sea una secuencia.» Escríbalo en «PIN» y en «Repita el PIN».
-2. Pulse «Crear PIN». Este paso no usa la conexión.
-3. La app confirma: «PIN del titular creado. Funciona sin conexión.» Pulse «Continuar» para ir a Inicio.
-
-Si los dos PIN no coinciden, la app dice «Los dos PIN no coinciden.» y puede volver a escribirlos.
-
-**«Ahora no»** (o el botón Atrás del teléfono): no se crea ningún PIN y la app va a Inicio con este mensaje: «Puede crear el PIN más tarde en Operaciones › Más › PIN del titular. Entonces se le pedirá confirmar su cuenta en línea.» Más tarde, el PIN se crea como se explica abajo, **con el correo, la contraseña y conexión**.
-
-**Si ya no se puede crear aquí,** la pantalla lo dice y ofrece «Continuar»:
-
-| La app dice | Por qué |
-|---|---|
-| «Ya no se puede crear el PIN con la confirmación de la activación: pasó el tiempo, salió de la aplicación o cambió la cuenta, la instalación o el titular. Puede crearlo más tarde en Operaciones › Más › PIN del titular, confirmando su cuenta en línea.» | Pasaron más de 10 minutos desde la activación, salió de la app (pantalla apagada o cambio de app) o cambió algo de la cuenta, la instalación o el titular |
-| «Ya hay un PIN del titular en este teléfono. Para cambiarlo, confirme su cuenta en línea en Operaciones › Más › PIN del titular.» | El titular ya tiene un PIN aquí. La oferta nunca sirve para cambiarlo ni para restablecerlo |
-| «No se pudo guardar el PIN. Puede crearlo más tarde en Operaciones › Más › PIN del titular, confirmando su cuenta en línea.» | Falló el guardado. No queda ningún PIN nuevo |
-
-**No aparece la oferta** si los datos son de una versión anterior y el titular se elige después desde Inicio, ni después de restaurar una copia, de «Recuperar acceso» (§1.2) o de activar con un titular ya vinculado. En esos casos, el PIN se crea con el correo y la contraseña, como siempre.
-
-**La ruta que dice la app.** Los mensajes de la oferta dicen «Operaciones › Más › PIN del titular», que es la ruta de `fb331c6`. Los pasos de abajo («Inicio › «PIN del titular»») describen `1d77c14` y no se han actualizado con X01 (limitación declarada en la cabecera).
-
-**Evidencia:**
-- Pruebas en el ordenador: Mobile `docs/evidence/F10_BLOQUE2_E12_PIN_EN_ACTIVACION.md` (2026-10-27).
-- **EMULADOR 2026-10-28 (Pixel_8, sin teléfono)**, Mobile `docs/evidence/F10_BLOQUE2_EMULADOR_2026-10-28.md`:
-  - E1: la oferta, sin campo de contraseña, y «Crear PIN» con el resultado «PIN del titular creado. Funciona sin conexión.»; el servidor no recibió ninguna petición mientras se creaba el PIN. Después, una reversión sin red autorizada con ese PIN;
-  - E2: «Ahora no» entra a Inicio sin PIN; después, configurar el PIN pidió el correo y la contraseña. El mensaje «Puede crear el PIN más tarde…» desapareció antes de poder registrarlo: **[Verificar]** ese texto en pantalla.
-- **[Verificar]** el límite de 10 minutos: puede bajar a 5 según la medición E4, que no se puede hacer sin personas.
-- **[Verificar]** todo en un teléfono.
-
-#### Configurar el PIN más tarde
-
-**Configurar el PIN** (Inicio › «PIN del titular»):
-1. La app explica: «El PIN autoriza en este teléfono, incluso sin conexión, las acciones que sólo puede aprobar el titular: revertir una operación o revisar una operación tardía. No se guarda en el respaldo y no sirve para descifrar copias: la clave de recuperación del respaldo es otra.»
-2. «Primero confirme la cuenta del titular en línea.» Escriba el «Correo» y la «Contraseña» de la cuenta del titular y pulse «Confirmar en línea». Hace falta conexión.
-3. «Elija un PIN de 6 dígitos que no sea una secuencia.» Escríbalo en «PIN» y en «Repita el PIN», y pulse «Guardar PIN».
-4. La app confirma: «PIN del titular configurado. Funciona sin conexión.»
-
-**Cómo se usa:** cuando una acción lo necesita, la app abre un diálogo con lo que hará la acción y el campo «PIN del titular». Pulse «Autorizar», o «Cancelar» para no hacer nada.
-
-**Si algo falla:**
-
-| La app dice | Qué hacer |
-|---|---|
-| «Esta acción la autoriza sólo el titular con su PIN. Configure el PIN del titular primero.» | Pulse «Configurar PIN» y siga los pasos de arriba. Al volver, la app retoma la operación, sin ejecutarla (ver más abajo el apartado sobre la vuelta a la operación pendiente) |
-| «Esta acción la autoriza sólo el titular con su PIN. Para habilitarla, active la aplicación, elija el titular y configure el PIN.» (bloque 2) | No hay titular vinculado. No hay botón «Configurar PIN»: active la app y elija el titular (§1) |
-| «PIN incorrecto.» | Vuelva a escribirlo |
-| «Demasiados intentos. Espere antes de volver a intentarlo.» | Tras 5 errores seguidos la app hace esperar, cada vez más |
-| «El PIN quedó bloqueado. Restablézcalo acreditando al titular en línea.» | Tras 10 errores. Vuelva a «PIN del titular», confirme la cuenta en línea y elija un PIN nuevo |
-| «No se pudo acreditar al titular en línea. …» | Revise el correo, la contraseña y la conexión, y vuelva a intentarlo |
-| «Para configurar o restablecer el PIN, la instalación debe estar activada con la sesión del titular disponible.» | Active la app o use «Recuperar acceso» (§1.2) |
-
-**Olvidé el PIN:** no hay un botón con ese nombre. Haga lo mismo que para configurarlo: «PIN del titular», «Confirmar en línea» y un PIN nuevo. El PIN anterior deja de valer. **Sin conexión no se puede restablecer.** El bloque 2 no cambia esto: restablecer un PIN olvidado o bloqueado **sigue pidiendo el correo y la contraseña** del titular. La oferta de la activación nunca restablece un PIN que ya existe. Al restablecerlo, las autorizaciones dadas con el PIN anterior dejan de valer, también las del PIN creado al activar.
-
-#### Volver a la operación pendiente (bloque 2, E-12)
-
-Si una acción pide el PIN y todavía no lo tiene (por ejemplo, al revertir una compra o al confirmar una operación tardía), la app ofrece «Configurar PIN». Desde el bloque 2, al terminar **la app vuelve a esa operación**, pero **nunca la ejecuta sola**:
-
-1. Pulse «Configurar PIN» y créelo con el correo y la contraseña (pasos de arriba). Después pulse «Volver».
-2. La app comprueba que la operación sigue pendiente y que el titular es el mismo.
-3. Vuelve a mostrar la revisión, encabezada por «PIN del titular configurado. Revise la operación y autorícela con su PIN.»
-   - En una reversión, el motivo que ya había escrito sigue ahí y se puede cambiar.
-   - En una operación tardía, se abre directamente el diálogo del PIN con el mismo encabezado.
-4. Escriba el PIN y pulse «Autorizar». Sólo entonces se hace la operación. Con «Cancelar» no se hace nada.
-
-| La app dice | Qué pasó |
-|---|---|
-| «No se configuró el PIN. La operación no cambió.» | Volvió sin crear el PIN |
-| «Esta operación ya no está pendiente: ya fue revertida. No se hizo ningún cambio.» | Mientras configuraba el PIN, la operación cambió. En lugar de «ya fue revertida», puede decir «ya se resolvió» (operación tardía) o «ya no existe» |
-| «El titular de estos datos cambió. No se hizo ningún cambio.» | El titular ya no es el mismo |
-| «No se pudo comprobar la operación. No se hizo ningún cambio.» | La app no pudo releer la operación. Vuelva a intentarlo desde la lista |
-
-Si cierra la app mientras configura el PIN, la operación no se hace: empiece otra vez desde la lista. Con «Ver la clave» y «Cambiar la clave» del respaldo (§7.2) pasa lo mismo: se vuelve al diálogo del PIN, sin hacer nada antes de «Autorizar».
-
-**Evidencia:**
-- Pruebas en el ordenador: casos W1–W8 de Mobile `F10_BLOQUE2_E12_PIN_EN_ACTIVACION.md`.
-- **EMULADOR 2026-10-28 (Pixel_8, sin teléfono)**, caso E3: vuelta a la reversión de una compra. Apareció «PIN del titular configurado. Revise la operación y autorícela con su PIN.» con el motivo conservado, la compra no se revirtió sola y se revirtió después de escribir el PIN y pulsar «Autorizar».
-- **[Verificar]** la vuelta desde una operación tardía (el emulador no tenía ninguna campaña cerrada; sólo hay pruebas en el ordenador) y desde «Ver la clave» o «Cambiar la clave» del respaldo.
-- **[Verificar]** todo en un teléfono.
-
-**El PIN no viaja en los respaldos.** Después de restaurar una copia en otro teléfono hay que configurar un PIN nuevo en ese teléfono.
-
-**Lo que el PIN prueba:** que el titular autorizó la acción en este teléfono. No prueba quién tenía el teléfono en la mano.
+Puede cancelar antes de aplicar una acción. La confirmación funciona sin conexión con el titular vinculado, con el PIN configurado o sin él. La auditoría registra la confirmación de esta instalación y su vínculo activo.
 
 ### 1.2 Recuperar acceso
 
@@ -266,16 +182,16 @@ Una compra o una aplicación que olvidó registrar y cuya fecha cae en una **cam
 
 **Registrar para revisión:**
 1. Registre la compra o la aplicación con su fecha real.
-2. La app muestra «Fecha de una campaña cerrada», con el motivo del rechazo y: «Puede registrar … para revisión: queda pendiente, sin efecto en existencias, costos ni publicaciones, hasta que el titular la confirme o la rechace con su PIN.»
+2. La app muestra «Fecha de una campaña cerrada», con el motivo del rechazo y: «Puede registrar … para revisión: queda pendiente, sin efecto en existencias, costos ni publicaciones, hasta que el titular la confirme o la rechace.»
 3. Escriba el «Motivo (obligatorio)» y pulse «Registrar para revisión».
 4. La app dice: «Guardada para revisión. Confírmela en «Operaciones tardías».» **Todavía no está confirmada**: no hay compra, lote, aplicación ni cambio de inventario.
 
 **Revisar** (Operaciones › «Operaciones tardías»):
 - Cada borrador muestra el tipo, la fecha, la campaña, el motivo y su estado: «Pendiente de revisión: sin efectos todavía», «Confirmada por el titular» o «Rechazada».
-- **Confirmar** (icono «Confirmar»): la app pide el PIN del titular (§1.1) en «Confirmar operación tardía». Vuelve a comprobar la campaña y las existencias de esa fecha y aplica la operación **una sola vez**, en la campaña de su fecha. El diálogo lo advierte: «Es una corrección privada: el consolidado del sindicato no cambia.» Al terminar, la app dice, por ejemplo: «Confirmada en «Pasada ensayo». Es una corrección privada de una campaña cerrada: el consolidado del sindicato (sellado o no) no se actualiza con ella.»
-- **Rechazar** (icono «Rechazar»): con el PIN, en «Rechazar operación tardía». «Rechazada sin efectos.»
+- **Confirmar** (icono «Confirmar»): revise los efectos y confirme en «Confirmar operación tardía». Vuelve a comprobar la campaña y las existencias de esa fecha y aplica la operación **una sola vez**, en la campaña de su fecha. El diálogo lo advierte: «Es una corrección privada: el consolidado del sindicato no cambia.» Al terminar, la app dice, por ejemplo: «Confirmada en «Pasada ensayo». Es una corrección privada de una campaña cerrada: el consolidado del sindicato (sellado o no) no se actualiza con ella.»
+- **Rechazar** (icono «Rechazar»): revise y confirme en «Rechazar operación tardía». «Rechazada sin efectos.»
 - Si no se puede confirmar, el borrador sigue pendiente y explica por qué: «Último intento: las existencias de esa fecha no alcanzan» o «Último intento: la fecha ya no corresponde a esa campaña».
-- **Operaciones anuladas por error (bloque 2, D-03; decisión del autor del 2026-10-28):** al comprobar las existencias de esa fecha, la app deja fuera, igual que en una aplicación con fecha pasada, una aplicación o una transferencia revertida cuya reversión puede emparejar con certeza (§3). Lo usado después sigue descontado y el PIN no permite confirmar si las existencias no alcanzan. **[Verificar]** en el emulador y en un teléfono: sólo hay pruebas en el ordenador.
+- **Operaciones anuladas por error (bloque 2, D-03; decisión del autor del 2026-10-28):** al comprobar las existencias de esa fecha, la app deja fuera, igual que en una aplicación con fecha pasada, una aplicación o una transferencia revertida cuya reversión puede emparejar con certeza (§3). Lo usado después sigue descontado y se bloquea la confirmación si las existencias no alcanzan. **[Verificar]** en el emulador y en un teléfono: sólo hay pruebas en el ordenador.
 
 **Período histórico:** si la fecha no está en ninguna campaña, el botón «Período histórico» crea un período cerrado anterior a hoy, sin solaparse con otros: «Es un período local: nunca se publica al sindicato desde él.» Después la operación sigue el mismo recorrido de revisión.
 
@@ -331,7 +247,7 @@ El pago al proveedor queda registrado a nombre del **titular vigente**, en ambos
 - La reversión de una **compra** no se deja fuera: lo comprado y revertido no vuelve a contar.
 - **Nada se borra ni se cambia.** La bitácora y los movimientos del producto siguen mostrando la operación y su reversión con sus fechas reales. Los costos ya registrados no cambian.
 - **Lo usado después no vuelve a contar.** Si después de la reversión ya se usó parte de lo devuelto, esa parte sigue descontada. Nunca se puede usar más de lo que queda hoy.
-- **El PIN no sirve para pasar por alto la falta de existencias.** Si no alcanza, no se registra, lo autorice quien lo autorice.
+- **La app comprueba las existencias antes de registrar la operación.**
 - **Lo mismo vale al confirmar una operación tardía** (§2.1).
 
 Ejemplo: una aplicación de 5 L del 20/10 se registró por error y hoy se revirtió con el motivo *Registrada por error*. Ahora se puede registrar una aplicación de 5 L con fecha 19/10, con el mismo costo. Una segunda aplicación el 19/10 ya no encuentra existencias, porque esos 5 L ya se usaron.
@@ -390,10 +306,8 @@ Ninguna cuenta cambia al transferir ni al revertir una transferencia: Cuentas e 
 
 **Quién revierte:** sólo el titular, también en modo compartido.
 1. La app muestra lo que hará la reversión y pide el «Motivo (obligatorio)».
-2. Después pide el PIN del titular (§1.1): «Confirme con el PIN del titular. Motivo: …».
-3. La operación revertida muestra quién la autorizó, por ejemplo «Revertida · Autorizada por el titular con el PIN de este teléfono · <motivo>».
-
-Si se restauró una copia de otro teléfono o se cambió el PIN después, dice «con un PIN que ya no está configurado en este teléfono (anterior o de otra instalación)». Las reversiones anteriores a esta versión dicen «Actor no registrado». **Sin PIN configurado no se puede revertir**; el resto de la app funciona igual.
+2. Revise el efecto y el motivo en el diálogo. Pulse «Confirmar» para revertir.
+3. La operación revertida muestra la confirmación local y su motivo. Los registros antiguos conservan el método con el que fueron autorizados, cuando consta en su auditoría.
 
 **Evidencia de la reversión:**
 - compra revertida con motivo y PIN, también tras reabrir la app: segunda ronda del 2026-10-24 (D4a y D4b);
@@ -623,12 +537,13 @@ En el teléfono **no** se probaron el cierre de sesión ni el cambio de titular 
 Es **lo que usted pide al sindicato para una campaña**. No cambia su inventario y no es una compra.
 
 1. Vaya a Planificación › «Necesidad declarada al sindicato», o a Sincronización › «Necesidades declaradas».
-2. Pulse «Declarar», elija el «Producto» y escriba la «Cantidad total». «Cero es una declaración válida.»
+2. Pulse «Declarar», elija el «Producto», escriba la «Cantidad total» e indique hasta cuándo lo necesita. Cero es una declaración válida.
 3. Pulse «Continuar» y después «Declarar».
 
 **Cómo funciona:**
 - Funciona **sin conexión**: queda «Pendiente» hasta que se envíe.
-- Para cambiarla, use «Cambiar cantidad…». Para retirarla, «Anular». Para ver lo anterior, «Historial».
+- Use «Cambiar cantidad», «Renovar vigencia» o «Retirar declaración». «Historial» conserva las versiones de la cantidad, vigencia y ronda cuando se conocen.
+- Tras cerrar una convocatoria, puede aparecer «Ronda anterior» para ese producto. La tarjeta conserva lo que declaró y cuándo se aceptó. «Publicar en la ronda actual» consulta el estado del sindicato, pide una fecha de vigencia y solicita confirmar. Si otra instalación de su cuenta ya publicó una cantidad vigente, verá un aviso antes de sustituirla.
 - Antes, sus productos tienen que estar **vinculados** con los del sindicato: Sincronización › «Vincular con el sindicato». Nada se vincula por el nombre: usted elige el equivalente.
 
 ### 6. Enviar al sindicato: consumo, acceso y sincronización
@@ -732,8 +647,8 @@ Es la llave de sus copias en la nube. **Es distinta de su contraseña y de su PI
 Mientras no la confirme, **no se sube nada**: «Falta confirmar la clave de recuperación que se le mostró. Hasta entonces no se sube nada.» Si se equivocó al anotarla, «Volver a ver la clave» la muestra otra vez. «Descartar esta clave y no subir respaldos» la abandona sin usarla.
 
 **Verla o cambiarla después** (tarjeta «Clave de recuperación»):
-- **«Ver la clave»** pide el PIN del titular (§1.1). «Compruebe que coincide con la que tiene anotada.»
-- **«Cambiar la clave»** también pide el PIN. Se crea y se confirma una clave nueva como arriba, o se pulsa «Cancelar el cambio (se mantiene la clave actual)».
+- **«Ver la clave»** pide confirmación antes de mostrarla en la pantalla protegida. «Compruebe que coincide con la que tiene anotada.»
+- **«Cambiar la clave»** pide confirmación y avisa que las copias anteriores necesitan su clave original. Se crea y se confirma una clave nueva como arriba, o se pulsa «Cancelar el cambio (se mantiene la clave actual)».
 - **Conserve también la clave anterior:** «las copias que ya subió siguen necesitándola hasta que el servidor las sustituya por copias nuevas.» Cada copia de la lista indica «cifrada con su clave actual» o «cifrada con una clave anterior (consérvela)».
 
 **Si la pierde:** «Recuperar la cuenta o el PIN no recupera esta clave. Si pierde el teléfono y también la clave, sus copias cifradas no se podrán recuperar.» Nadie puede recuperarla por usted: ni la Directiva, ni el administrador del servidor, ni el proveedor. Si todavía tiene el teléfono, use «Ver la clave» y anótela de nuevo.
@@ -772,7 +687,7 @@ Mientras no la confirme, **no se sube nada**: «Falta confirmar la clave de recu
 1. Instale la app y actívela con la cuenta del titular (§1).
 2. **Restaure antes de crear una clave nueva.** Vaya a «Respaldo en la nube» › «Ver copias en el servidor». Sus copias aparecen como «cifrada; pedirá la clave de recuperación con que se subió». Pulse «Restaurar» en la copia.
 3. Escriba la clave anotada cuando la app la pida, y confirme.
-4. Configure un PIN nuevo en este teléfono (§1.1): el PIN no viaja en la copia.
+4. Si desea configurar un PIN en el nuevo teléfono, hágalo en Ajustes y datos (§1.1).
 
 **Por qué importa el orden:**
 - Si el teléfono no tiene ninguna clave, la que escribe al restaurar queda como **su clave**, y las próximas subidas la usan: no hace falta crear otra.
@@ -1231,7 +1146,7 @@ La estimación del consumo es una **referencia exploratoria** para la próxima c
   - restablecer el PIN sin conexión (§1.1);
   - vender, prestar o cobrar una entrega hecha por transferencia (§3, bloque 2);
   - revertir un pago o un adelanto de cuenta, o aplicar sin un pago nuevo un crédito a favor a deudas posteriores (§4.1, bloque 2);
-  - usar, en una aplicación con fecha pasada o en una operación tardía, lo devuelto por una reversión que la app **no puede emparejar con certeza** con su operación, o por la reversión de una compra: eso cuenta desde el día en que se revirtió (§3, bloque 2). Desde la decisión del autor del 2026-10-28, una aplicación o una transferencia anulada por error, con su reversión emparejada, ya no lo impide; lo usado después sigue descontado y el PIN no permite superar las existencias.
+  - usar, en una aplicación con fecha pasada o en una operación tardía, lo devuelto por una reversión que la app **no puede emparejar con certeza** con su operación, o por la reversión de una compra: eso cuenta desde el día en que se revirtió (§3, bloque 2). Desde la decisión del autor del 2026-10-28, una aplicación o una transferencia anulada por error, con su reversión emparejada, ya no lo impide; lo usado después sigue descontado y la app vuelve a comprobar las existencias.
 - **En la Web:**
   - detalle por agricultor;
   - estado de sincronización de cada agricultor;
