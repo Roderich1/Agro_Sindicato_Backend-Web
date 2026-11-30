@@ -13,6 +13,7 @@ import { cellId } from "../domain/consolidation";
 import { consumptionCoverage } from "../domain/consumption-coverage";
 import { reviewFingerprint, sealLockKey } from "../domain/seal";
 import { CollectiveConfig } from "./collective-config";
+import { recordNeedRoundSnapshot } from "./need-round-snapshot";
 import {
   CollectiveSummaryUseCase,
   DecidedSummary,
@@ -189,6 +190,7 @@ export class CollectiveSealUseCase {
       decided.population.linked,
     );
     await tx.collectiveSealConsumptionCoverage.create({ data: { sealId: seal.id, ...coverage } });
+    await this.snapshotFinalNeedRounds(tx, tenantId, campaignId, seal.id, decided, sealedAt);
     await tx.auditLog.create({
       data: {
         tenantId,
@@ -278,6 +280,96 @@ export class CollectiveSealUseCase {
     });
     if (!campaign) throw new NotFoundException("CAMPAIGN_NOT_FOUND");
     return campaign;
+  }
+
+  private async snapshotFinalNeedRounds(
+    tx: Tx,
+    tenantId: string,
+    campaignId: string,
+    sealId: string,
+    decided: DecidedSummary,
+    sealedAt: Date,
+  ): Promise<void> {
+    const [existingSnapshots, rounds, versionTuples, activeContribs, assocs] = await Promise.all([
+      tx.declaredNeedRoundSnapshot.findMany({
+        where: { tenantId, campaignId },
+        select: { canonicalProductId: true, baseUnit: true, roundVersion: true },
+      }),
+      tx.declaredNeedRound.findMany({
+        where: { tenantId, campaignId },
+        select: { canonicalProductId: true, baseUnit: true, roundVersion: true },
+      }),
+      tx.declaredNeedVersion.findMany({
+        where: { tenantId, campaignId },
+        distinct: ["canonicalProductId", "baseUnit", "roundVersion"],
+        select: { canonicalProductId: true, baseUnit: true, roundVersion: true },
+      }),
+      tx.syncV1Contribution.findMany({
+        where: {
+          tenantId,
+          campaignId,
+          projectionType: "DECLARED_NEED",
+          status: "ACTIVE",
+          quantityBase: { not: null },
+        },
+        select: { productId: true, baseUnit: true, roundVersion: true },
+      }),
+      tx.productCanonicalAssociation.findMany({
+        where: { tenantId, validTo: null },
+        select: { productId: true, canonicalProductId: true },
+      }),
+    ]);
+
+    const existingSet = new Set(
+      existingSnapshots.map((s) => `${s.canonicalProductId}|${s.baseUnit}|${s.roundVersion}`),
+    );
+    const roundMap = new Map(
+      rounds.map((r) => [`${r.canonicalProductId}|${r.baseUnit}`, r.roundVersion]),
+    );
+    const canonicalOf = new Map(assocs.map((a) => [a.productId, a.canonicalProductId]));
+
+    const candidates = new Map<
+      string,
+      { canonicalProductId: string; baseUnit: "ML" | "G"; roundVersion: number }
+    >();
+    const addCandidate = (canonicalProductId: string, baseUnit: "ML" | "G", roundVersion: number) => {
+      const k = `${canonicalProductId}|${baseUnit}|${roundVersion}`;
+      if (!existingSet.has(k) && !candidates.has(k)) {
+        candidates.set(k, { canonicalProductId, baseUnit, roundVersion });
+      }
+    };
+
+    for (const cell of decided.summary.cells) {
+      if (cell.projection_type !== "DECLARED_NEED") continue;
+      const r = roundMap.get(`${cell.product_ref}|${cell.base_unit}`) ?? 1;
+      addCandidate(cell.product_ref, cell.base_unit, r);
+    }
+    for (const v of versionTuples) {
+      addCandidate(v.canonicalProductId, v.baseUnit, v.roundVersion);
+    }
+    for (const c of activeContribs) {
+      const canonical = canonicalOf.get(c.productId) ?? c.productId;
+      addCandidate(canonical, c.baseUnit, c.roundVersion ?? 1);
+    }
+
+    const sorted = [...candidates.values()].sort((a, b) =>
+      `${a.canonicalProductId}|${a.baseUnit}|${String(a.roundVersion).padStart(6, "0")}`.localeCompare(
+        `${b.canonicalProductId}|${b.baseUnit}|${String(b.roundVersion).padStart(6, "0")}`,
+      ),
+    );
+    for (const item of sorted) {
+      await recordNeedRoundSnapshot(tx, {
+        tenantId,
+        campaignId,
+        canonicalProductId: item.canonicalProductId,
+        baseUnit: item.baseUnit,
+        roundVersion: item.roundVersion,
+        closedCallId: null,
+        sealId,
+        policy: decided.summary.disclosure.policy,
+        recordedAt: sealedAt,
+      });
+    }
   }
 }
 

@@ -6,7 +6,7 @@ export const releaseVisibility = {
     where: {
       contribution: {
         OR: [
-          { status: { not: "ACTIVE" } },
+          { status: { in: ["CANCELLED", "CONTESTED", "NEVER_PUBLISHED"] } },
           { member: { OR: [{ isActive: false }, { role: { not: "AGRICULTOR" } }, { user: { isActive: false } }] } },
         ],
       },

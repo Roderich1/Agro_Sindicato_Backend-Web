@@ -43,6 +43,7 @@ export async function fetchEligibleContributions(
   tx: Tx,
   tenantId: string,
   campaignId: string,
+  now: Date = new Date(),
 ): Promise<EligibleContribution[]> {
   const rows = await tx.syncV1Contribution.findMany({
     where: {
@@ -51,6 +52,11 @@ export async function fetchEligibleContributions(
       status: "ACTIVE",
       quantityBase: { not: null },
       member: { role: "AGRICULTOR", isActive: true, user: { isActive: true } },
+      OR: [
+        { projectionType: "CONSUMPTION_TOTAL" },
+        { projectionType: "DECLARED_NEED", expiresAt: null },
+        { projectionType: "DECLARED_NEED", expiresAt: { gte: now } },
+      ],
     },
     select: {
       id: true,
@@ -75,6 +81,53 @@ export async function fetchEligibleContributions(
   }));
 }
 
+/** Current declared-need round versions by canonical product + base unit. */
+export async function fetchDeclaredNeedRoundMap(
+  tx: Tx,
+  tenantId: string,
+  campaignId: string,
+): Promise<Map<string, number>> {
+  const rows = await tx.declaredNeedRound.findMany({
+    where: { tenantId, campaignId },
+    select: { canonicalProductId: true, baseUnit: true, roundVersion: true },
+  });
+  return new Map(rows.map((r) => [`${r.canonicalProductId}|${r.baseUnit}`, r.roundVersion]));
+}
+
+/** Canonical declared-need keys that have CANCELLED/CONTESTED contributions in their current round. */
+export async function fetchAbsentNeedKeysInCurrentRound(
+  tx: Tx,
+  tenantId: string,
+  campaignId: string,
+  canonicalOf: ReadonlyMap<string, string>,
+  roundMap: ReadonlyMap<string, number>,
+  now: Date,
+): Promise<{ expired: Set<string>; suppressed: Set<string> }> {
+  const rows = await tx.syncV1Contribution.findMany({
+    where: {
+      tenantId,
+      campaignId,
+      projectionType: "DECLARED_NEED",
+      OR: [
+        { status: { in: ["CANCELLED", "CONTESTED"] } },
+        { status: "ACTIVE", expiresAt: { lt: now } },
+      ],
+    },
+    select: { productId: true, baseUnit: true, roundVersion: true, status: true },
+  });
+  const expired = new Set<string>();
+  const suppressed = new Set<string>();
+  for (const row of rows) {
+    const canonicalProductId = canonicalOf.get(row.productId) ?? row.productId;
+    const currentRound = roundMap.get(`${canonicalProductId}|${row.baseUnit}`) ?? 1;
+    if ((row.roundVersion ?? 1) === currentRound) {
+      const keys = row.status === "ACTIVE" ? expired : suppressed;
+      keys.add(cellId({ projectionType: "DECLARED_NEED", canonicalProductId, baseUnit: row.baseUnit }));
+    }
+  }
+  return { expired, suppressed };
+}
+
 /** Current associations only: corrections never rewrite earlier rows. */
 export async function fetchCanonicalMap(
   tx: Tx,
@@ -87,11 +140,12 @@ export async function fetchCanonicalMap(
   return new Map(rows.map((row) => [row.productId, row.canonicalProductId]));
 }
 
-/** Every disclosure of each cell, newest first (withdrawn ones included). */
+/** Every disclosure of each cell in its active round, newest first (withdrawn ones included). */
 export async function fetchReleaseHistories(
   tx: Tx,
   tenantId: string,
   campaignId: string,
+  roundMap: ReadonlyMap<string, number> = new Map(),
 ): Promise<Map<string, { key: CellKey; history: PriorRelease[] }>> {
   const releases = await tx.collectiveRelease.findMany({
     where: { tenantId, campaignId },
@@ -100,6 +154,10 @@ export async function fetchReleaseHistories(
   });
   const histories = new Map<string, { key: CellKey; history: PriorRelease[] }>();
   for (const release of releases) {
+    if (release.projectionType === "DECLARED_NEED") {
+      const currentRound = roundMap.get(`${release.canonicalProductId}|${release.baseUnit}`) ?? 1;
+      if ((release.roundVersion ?? 1) !== currentRound) continue;
+    }
     const key: CellKey = {
       projectionType: release.projectionType,
       canonicalProductId: release.canonicalProductId,

@@ -41,7 +41,7 @@ function expectNoWrites() {
 describe('Resumen con fixtures de casos extremos (break-ui)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('worst: ninguna fila sin cifra muestra número ni cero; L y KG en escalas separadas; orden por nombre', async () => {
+  it('worst: ninguna fila sin cifra muestra número ni cero; L y KG en escalas separadas; orden descendente por unidad', async () => {
     show(fixtures.worst);
     await screen.findByTestId(`cell-DECLARED_NEED-${fixtures.LONG_PRODUCT}-ML`);
     for (const cell of fixtures.worst.summary.cells) {
@@ -67,11 +67,14 @@ describe('Resumen con fixtures de casos extremos (break-ui)', () => {
     // break-ui: un cero divulgado se escribe «0 L» sin barra (ni pista vacía); una cifra positiva sí lleva barra.
     expect(screen.getByTestId('cell-DECLARED_NEED-Adherente agrícola no iónico-ML').querySelector('[aria-hidden="true"]')).toBeNull();
     expect(screen.getByTestId(`cell-DECLARED_NEED-${fixtures.LONG_PRODUCT}-ML`).querySelector('[aria-hidden="true"]')).not.toBeNull();
-    // Orden alfabético dentro de cada unidad, no por cantidad.
+    // Mayor a menor dentro de cada unidad, ceros después de positivos y ocultas al final.
     const names = within(liters)
       .getAllByRole('listitem')
       .map((item) => item.getAttribute('data-testid'));
-    expect(names).toEqual([...names].sort((a, b) => a!.localeCompare(b!, 'es', { sensitivity: 'base' })));
+    expect(names[0]).toBe(`cell-DECLARED_NEED-${fixtures.LONG_PRODUCT}-ML`);
+    const zeroIdx = names.indexOf('cell-DECLARED_NEED-Adherente agrícola no iónico-ML');
+    expect(zeroIdx).toBeGreaterThan(0);
+    expect(zeroIdx).toBeLessThan(names.length - 1);
     // Ningún total por encima de la celda.
     expect(document.body.textContent).not.toMatch(/Total/);
     expectNoWrites();

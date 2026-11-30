@@ -6,7 +6,7 @@ import type { SyncV1Envelope } from "./envelope";
  * closed schema are ASCII, so `JSON.stringify` needs no extra escaping.
  */
 export function canonicalVector(envelope: SyncV1Envelope): string {
-  return JSON.stringify([
+  const base: (string | number | null)[] = [
     envelope.contractVersion,
     envelope.operationId,
     envelope.projectionType,
@@ -17,7 +17,17 @@ export function canonicalVector(envelope: SyncV1Envelope): string {
     envelope.payload.product_ref,
     envelope.payload.base_unit,
     envelope.payload.quantity_base,
-  ]);
+  ];
+  if (
+    envelope.payload.valid_until !== undefined ||
+    envelope.payload.round_version !== undefined
+  ) {
+    base.push(
+      envelope.payload.valid_until ?? null,
+      envelope.payload.round_version ?? null,
+    );
+  }
+  return JSON.stringify(base);
 }
 
 export const MIN_FINGERPRINT_KEY_BYTES = 32;

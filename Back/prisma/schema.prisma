@@ -185,6 +185,15 @@ enum SyncV1ContributionStatus {
   ACTIVE
   CANCELLED
   CONTESTED
+  ARCHIVED
+}
+
+enum DeclaredNeedVersionEventKind {
+  PUBLISHED
+  UPDATED
+  RENEWED
+  CANCELLED
+  ARCHIVED_BY_CALL
 }
 
 enum SyncV1DisputeCloseReason {
@@ -236,6 +245,9 @@ model Tenant {
   auditLogs                AuditLog[]
   syncV1OperationJournals  SyncV1OperationJournal[]
   syncV1Contributions      SyncV1Contribution[]
+  declaredNeedRounds         DeclaredNeedRound[]
+  declaredNeedVersions       DeclaredNeedVersion[]
+  declaredNeedRoundSnapshots DeclaredNeedRoundSnapshot[]
   productAssociations      ProductCanonicalAssociation[]
   collectiveReleases       CollectiveRelease[]
   backupMetadata           BackupMetadata[]
@@ -354,6 +366,7 @@ model Member {
   authSessions            AuthSession[]
   syncV1OperationJournals SyncV1OperationJournal[]
   syncV1Contributions     SyncV1Contribution[]
+  declaredNeedVersions    DeclaredNeedVersion[]
   backupMetadata          BackupMetadata[]
   identificationRequests  ProductIdentificationRequest[]
   jointParticipations     JointPurchaseParticipation[]
@@ -457,6 +470,10 @@ model Product {
   demandForecasts            DemandForecast[]
   agrochemicalApplications   AgrochemicalApplication[]
   syncV1Contributions        SyncV1Contribution[]
+  declaredNeedRounds         DeclaredNeedRound[]
+  declaredNeedVersions       DeclaredNeedVersion[]        @relation("DeclaredNeedVersionProduct")
+  declaredNeedCanonicalVersions DeclaredNeedVersion[]     @relation("DeclaredNeedVersionCanonicalProduct")
+  declaredNeedRoundSnapshots DeclaredNeedRoundSnapshot[]
   denominationAssociations   ProductCanonicalAssociation[]    @relation("ProductAssociationDenomination")
   canonicalAssociations      ProductCanonicalAssociation[]    @relation("ProductAssociationCanonical")
   collectiveReleases         CollectiveRelease[]
@@ -525,6 +542,9 @@ model AgriculturalCampaign {
   calendarEvents           CalendarEvent[]
   auditLogs                AuditLog[]
   syncV1Contributions      SyncV1Contribution[]
+  declaredNeedRounds       DeclaredNeedRound[]
+  declaredNeedVersions     DeclaredNeedVersion[]
+  declaredNeedRoundSnapshots DeclaredNeedRoundSnapshot[]
   collectiveReleases       CollectiveRelease[]
   jointPurchaseProposals   JointPurchaseProposal[]
   collectiveSeals          CollectiveSeal[]
@@ -992,7 +1012,7 @@ model SyncV1OperationJournal {
 }
 
 // F05-SYNC-05 R_CURRENT: one current value per (tenant, Member, type, campaign,
-// product, unit). No history of quantities; transitions live in the journal.
+// product, unit). ARCHIVED represents a need reset on joint-purchase call close.
 model SyncV1Contribution {
   id                      String                   @id @default(uuid()) @db.Uuid
   tenantId                String
@@ -1004,6 +1024,11 @@ model SyncV1Contribution {
   status                  SyncV1ContributionStatus @default(NEVER_PUBLISHED)
   headOperationId         String?                  @db.Uuid
   quantityBase            BigInt?
+  validUntilDay           DateTime?                @db.Date
+  expiresAt               DateTime?
+  roundVersion            Int?
+  archivedByCallId        String?                  @db.Uuid
+  archivedAt              DateTime?
   // Opaque reference of the open dispute (SyncV1Dispute.id), null if none.
   reconciliationReference String?                  @db.Uuid
   lastSequence            Int                      @default(0)
@@ -1013,16 +1038,119 @@ model SyncV1Contribution {
   createdAt               DateTime                 @default(now())
   updatedAt               DateTime                 @updatedAt
 
-  tenant       Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  member       Member                   @relation(fields: [tenantId, memberId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  campaign     AgriculturalCampaign     @relation(fields: [campaignId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  product      Product                  @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  journals     SyncV1OperationJournal[]
-  disputes     SyncV1Dispute[]
-  releaseItems CollectiveReleaseItem[]
+  tenant         Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member         Member                   @relation(fields: [tenantId, memberId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  campaign       AgriculturalCampaign     @relation(fields: [campaignId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  product        Product                  @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  archivedByCall JointPurchaseCall?       @relation("CallArchivedContributions", fields: [archivedByCallId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  journals       SyncV1OperationJournal[]
+  disputes       SyncV1Dispute[]
+  releaseItems   CollectiveReleaseItem[]
+  needVersions   DeclaredNeedVersion[]
+  needSnapshotContributions DeclaredNeedRoundSnapshotContribution[]
 
   @@unique([tenantId, memberId, projectionType, campaignId, productId, baseUnit])
   @@index([tenantId, projectionType, campaignId, productId, status])
+  @@index([tenantId, projectionType, campaignId, status, expiresAt])
+}
+
+/// Estado de ronda vigente de necesidades declaradas por (tenant, campaña, producto canónico, unidad).
+/// Se incrementa en +1 al pasar a CLOSED una convocatoria que incluye al producto.
+model DeclaredNeedRound {
+  id                 String         @id @default(uuid()) @db.Uuid
+  tenantId           String
+  campaignId         String
+  canonicalProductId String
+  baseUnit           SyncV1BaseUnit
+  roundVersion       Int            @default(1)
+  lastResetCallId    String?        @db.Uuid
+  lastResetAt        DateTime?
+  updatedAt          DateTime       @updatedAt
+
+  tenant           Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  campaign         AgriculturalCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  canonicalProduct Product              @relation(fields: [canonicalProductId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lastResetCall    JointPurchaseCall?   @relation("CallLastResetRounds", fields: [lastResetCallId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, campaignId, canonicalProductId, baseUnit])
+  @@index([tenantId, campaignId])
+}
+
+/// Historial inmutable (sólo inserción) de versiones de cada declaración de necesidad por ronda.
+/// Correcciones y renovaciones incrementan `versionNumber`; el histórico por ronda toma la última versión vigente.
+model DeclaredNeedVersion {
+  id                 String                       @id @default(uuid()) @db.Uuid
+  tenantId           String
+  campaignId         String
+  memberId           String
+  contributionId     String                       @db.Uuid
+  productId          String
+  canonicalProductId String
+  baseUnit           SyncV1BaseUnit
+  roundVersion       Int
+  versionNumber      Int
+  eventKind          DeclaredNeedVersionEventKind
+  quantityBase       BigInt?
+  validUntilDay      DateTime?                    @db.Date
+  expiresAt          DateTime?
+  operationId        String?                      @db.Uuid
+  closedCallId       String?                      @db.Uuid
+  recordedAt         DateTime                     @default(now())
+
+  tenant           Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  campaign         AgriculturalCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member           Member               @relation(fields: [tenantId, memberId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  contribution     SyncV1Contribution   @relation(fields: [contributionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  product          Product              @relation("DeclaredNeedVersionProduct", fields: [productId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  canonicalProduct Product              @relation("DeclaredNeedVersionCanonicalProduct", fields: [canonicalProductId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  closedCall       JointPurchaseCall?   @relation("CallArchivedNeedVersions", fields: [closedCallId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([contributionId, roundVersion, versionNumber])
+  @@unique([closedCallId, contributionId])
+  @@index([tenantId, campaignId, canonicalProductId, baseUnit, roundVersion])
+  @@index([closedCallId])
+}
+
+/// Instantánea colectiva inmutable de necesidades declaradas por producto y ronda (cierre de convocatoria o de campaña).
+model DeclaredNeedRoundSnapshot {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  tenantId           String
+  campaignId         String
+  canonicalProductId String
+  baseUnit           SyncV1BaseUnit
+  roundVersion       Int
+  closedCallId       String?                   @db.Uuid
+  sealId             String?                   @db.Uuid
+  status             CollectiveSealEntryStatus
+  totalBase          BigInt?
+  contributorCount   Int
+  policy             String                    @db.VarChar(16)
+  recordedAt         DateTime                  @default(now())
+
+  tenant           Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  campaign         AgriculturalCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  canonicalProduct Product              @relation(fields: [canonicalProductId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  closedCall       JointPurchaseCall?   @relation("CallNeedRoundSnapshots", fields: [closedCallId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  seal             CollectiveSeal?      @relation("SealNeedRoundSnapshots", fields: [sealId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  contributions DeclaredNeedRoundSnapshotContribution[]
+
+  @@unique([closedCallId, canonicalProductId, baseUnit])
+  @@unique([sealId, canonicalProductId, baseUnit, roundVersion])
+  @@index([tenantId, campaignId, canonicalProductId, baseUnit, roundVersion])
+}
+
+/// Referencia privada para retirar la visibilidad de una cifra histórica.
+model DeclaredNeedRoundSnapshotContribution {
+  snapshotId     String    @db.Uuid
+  contributionId String    @db.Uuid
+  withdrawnAt    DateTime?
+
+  snapshot     DeclaredNeedRoundSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  contribution SyncV1Contribution        @relation(fields: [contributionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([snapshotId, contributionId])
+  @@index([contributionId, withdrawnAt], map: "need_snapshot_contribution_withdrawal_idx")
 }
 
 // F05-SYNC-05 minimal conflict record: no quantities, names, snapshots or bodies.
@@ -1116,6 +1244,7 @@ model CollectiveRelease {
   /// E4 §4.4: política con que se decidió. NULL = anterior a E4 (F07-POL-01,
   /// siempre con 3 o más aportantes); sin relleno.
   policy             String?              @db.VarChar(16)
+  roundVersion       Int?
 
   tenant           Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   campaign         AgriculturalCampaign        @relation(fields: [campaignId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -1125,7 +1254,7 @@ model CollectiveRelease {
   sealEntries      CollectiveSealEntry[]
   seriesPoints     SeriesPoint[]
 
-  @@index([tenantId, campaignId, canonicalProductId, projectionType, baseUnit, releasedAt])
+  @@index([tenantId, campaignId, canonicalProductId, projectionType, baseUnit, roundVersion, releasedAt], map: "CollectiveRelease_scope_round_releasedAt_idx")
 }
 
 /// Contribución incluida en una divulgación y la secuencia que tenía entonces.
@@ -1136,6 +1265,7 @@ model CollectiveReleaseItem {
   /// Cantidad del aporte en esa divulgación (F10-SEC-02 #45). NULL en filas
   /// anteriores a la revisión: desconocida; no prueba un cambio ni su ausencia.
   quantityBase   BigInt?
+  roundVersion   Int?
 
   release      CollectiveRelease  @relation(fields: [releaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   contribution SyncV1Contribution @relation(fields: [contributionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -1292,6 +1422,7 @@ model CollectiveSeal {
   entries             CollectiveSealEntry[]
   seriesPoints        SeriesPoint[]
   consumptionCoverage CollectiveSealConsumptionCoverage?
+  needRoundSnapshots  DeclaredNeedRoundSnapshot[] @relation("SealNeedRoundSnapshots")
 
   @@unique([tenantId, campaignId, version])
 }
@@ -1818,8 +1949,12 @@ model JointPurchaseCall {
   accessEvents       JointPurchaseCallAccessEvent[]
   closing            JointPurchaseCallClosing?
   /// E3-P2: productos y procedencia con que se creó (sólo inserción); NULL antes de la migración.
-  origin             JointPurchaseCallOrigin?
-  responsibleChanges JointPurchaseResponsibleChange[]
+  origin                JointPurchaseCallOrigin?
+  responsibleChanges    JointPurchaseResponsibleChange[]
+  archivedContributions SyncV1Contribution[]             @relation("CallArchivedContributions")
+  lastResetRounds       DeclaredNeedRound[]              @relation("CallLastResetRounds")
+  archivedNeedVersions  DeclaredNeedVersion[]            @relation("CallArchivedNeedVersions")
+  needRoundSnapshots    DeclaredNeedRoundSnapshot[]      @relation("CallNeedRoundSnapshots")
 
   @@index([tenantId, campaignId, status])
   @@index([status, deadlineAt])

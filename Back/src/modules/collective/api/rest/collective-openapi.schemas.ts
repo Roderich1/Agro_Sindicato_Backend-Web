@@ -413,6 +413,80 @@ const trendPointSchema: SchemaObject = {
   },
 };
 
+export const trendNeedRoundSchema: SchemaObject = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "product_ref",
+    "product_name",
+    "base_unit",
+    "presentation_unit",
+    "round_version",
+    "source",
+    "closed_call_ref",
+    "closed_call_name",
+    "status",
+    "total_base",
+    "recorded_at",
+  ],
+  properties: {
+    product_ref: { type: "string" },
+    product_name: { type: "string" },
+    base_unit: { type: "string", enum: ["ML", "G"] },
+    presentation_unit: { type: "string", enum: ["L", "KG"] },
+    round_version: { type: "integer", minimum: 1 },
+    source: { type: "string", enum: ["CALL_CLOSE", "CAMPAIGN_SEAL"] },
+    closed_call_ref: nullableString,
+    closed_call_name: nullableString,
+    status: {
+      type: "string",
+      enum: ["DISCLOSED", "SUPPRESSED_UNDER_THRESHOLD", "SUPPRESSED_REVISION", "OVERFLOW", "WITHDRAWN_AFTER_SEAL"],
+    },
+    total_base: nullableString,
+    recorded_at: { type: "string", format: "date-time" },
+  },
+};
+
+const trendNeedTotalSchema: SchemaObject = {
+  type: "object",
+  additionalProperties: false,
+  required: ["product_ref", "product_name", "base_unit", "presentation_unit", "status", "total_base"],
+  properties: {
+    product_ref: { type: "string" },
+    product_name: { type: "string" },
+    base_unit: { type: "string", enum: ["ML", "G"] },
+    presentation_unit: { type: "string", enum: ["L", "KG"] },
+    status: { type: "string", enum: ["DISCLOSED", "RESTRICTED", "OVERFLOW"] },
+    total_base: nullableString,
+  },
+};
+
+export const trendCallRequestLineSchema: SchemaObject = {
+  type: "object",
+  additionalProperties: false,
+  required: ["product_ref", "product_name", "base_unit", "presentation_unit", "visibility", "requested_total_base"],
+  properties: {
+    product_ref: { type: "string" },
+    product_name: { type: "string" },
+    base_unit: { type: "string", enum: ["ML", "G"] },
+    presentation_unit: { type: "string", enum: ["L", "KG"] },
+    visibility: { type: "string", enum: ["VISIBLE", "PENDING_CONSENT", "RESTRICTED"] },
+    requested_total_base: nullableString,
+  },
+};
+
+export const trendCallRequestSchema: SchemaObject = {
+  type: "object",
+  additionalProperties: false,
+  required: ["call_ref", "call_name", "closed_at", "lines"],
+  properties: {
+    call_ref: { type: "string" },
+    call_name: { type: "string" },
+    closed_at: { type: "string", format: "date-time" },
+    lines: { type: "array", items: trendCallRequestLineSchema },
+  },
+};
+
 /** F07 (2026-10-23): first trends query; only sealed versions, cell by cell. */
 export const trendsSchema: SchemaObject = {
   type: "object",
@@ -435,6 +509,13 @@ export const trendsSchema: SchemaObject = {
           start_date: { type: "string", format: "date-time" },
           seal: sealRefSchema,
           coverage: sealedCoverageSchema,
+          need_rounds: { type: "array", items: trendNeedRoundSchema },
+          need_totals: {
+            type: "array",
+            items: trendNeedTotalSchema,
+            description: "Totales por producto y unidad de la campaña sellada, sólo con todas las rondas visibles.",
+          },
+          call_requests: { type: "array", items: trendCallRequestSchema },
         },
       },
     },

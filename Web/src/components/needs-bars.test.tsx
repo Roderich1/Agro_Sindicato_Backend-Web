@@ -11,7 +11,7 @@ const row = (cell: Pick<SummaryCell, 'projection_type' | 'product_name' | 'base_
 const byName = (name: string) => needs.find((cell) => cell.product_name === name)!;
 
 describe('NeedsBars (variante «Analítica comparativa»)', () => {
-  it('L y KG en listas y escalas separadas, ordenadas por nombre y no por cantidad', () => {
+  it('L y KG en listas y escalas separadas, ordenadas de mayor a menor dentro de cada unidad', () => {
     render(<NeedsBars cells={needs} />);
     const liters = screen.getByRole('list', { name: 'En litros' });
     const kilos = screen.getByRole('list', { name: 'En kilogramos' });
@@ -20,7 +20,14 @@ describe('NeedsBars (variante «Analítica comparativa»)', () => {
     const order = within(liters)
       .getAllByRole('listitem')
       .map((item) => item.getAttribute('data-testid'));
-    expect(order).toEqual([...order].sort((a, b) => a!.localeCompare(b!, 'es', { sensitivity: 'base' })));
+    // Mayor a menor cantidad divulgada, luego 0 visible y al final filas sin cifra (por nombre).
+    expect(order[0]).toBe(`cell-DECLARED_NEED-${fixtures.LONG_PRODUCT}-ML`);
+    const zeroIdx = order.indexOf('cell-DECLARED_NEED-Adherente agrícola no iónico-ML');
+    expect(zeroIdx).toBeGreaterThan(0);
+    const hiddenStatuses = order.slice(zeroIdx + 1);
+    expect(hiddenStatuses).toEqual([
+      'cell-DECLARED_NEED-Insecticida Clorpirifos 48 % EC-ML',
+    ]);
     // La mayor cifra de cada unidad llena su propia escala: 123456789012 en L y en KG.
     for (const list of [liters, kilos]) {
       const widths = [...list.querySelectorAll<HTMLElement>('[data-bar-track] > div')].map((bar) => bar.style.width);

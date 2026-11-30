@@ -4,6 +4,7 @@ import { Button, Card, Chip, DataState, DataTable, FilterChips, ICON, Notice, Pr
 import { fmtDateTime, PENDING_CHANGES_TEXT, statusReason } from '../../lib/collective-text';
 import { comparisonMessages, estimateScopeText, hasEstimateFigure } from '../../lib/estimation-link-text';
 import { REASON_TEXT, RESULT_STATUS_TEXT, VALIDITY_REASON_TEXT } from '../../lib/estimation-text';
+import { groupAndSortByUnit } from '../../lib/need-sort';
 import { normalizeName } from '../../lib/product-text';
 import { formatBaseValue, formatDecimalQuantity, formatQuantity, formatRoundedEstimate } from '../../lib/quantity';
 import type { ProposalLine } from '../../types/collective';
@@ -43,6 +44,12 @@ export function ProposalDetail(props: DetailProps) {
   });
 
   const visibleRefs = [...new Set(visibleLines.map((line) => line.product_ref))];
+  const groupedLines = groupAndSortByUnit(visibleLines, (line) => ({
+    unit: line.presentation_unit,
+    productName: line.product_name,
+    visible: line.status === 'DISCLOSED',
+    quantityBase: line.quantity_base,
+  }));
   const allVisibleSelected = Boolean(chosen && visibleRefs.length > 0 && visibleRefs.every((ref) => chosen.has(ref)));
   const clearFilters = () => {
     setQuery('');
@@ -134,44 +141,59 @@ export function ProposalDetail(props: DetailProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleLines.map((line) => {
-                    const marked = chosen?.has(line.product_ref) ?? false;
-                    return (
-                      <tr
-                        key={line.position}
-                        className={`max-sm:grid max-sm:grid-cols-[2.75rem_1fr] max-sm:gap-x-2 max-sm:border-b max-sm:border-line max-sm:px-4 max-sm:py-4 ${marked ? 'bg-lime-soft/40' : ''}`}
-                        data-testid={`line-${line.product_name}-${line.base_unit}`}
+                  {groupedLines.flatMap((group) => [
+                    <tr
+                      key={`group-${group.unit}`}
+                      className="bg-canvas/70 max-sm:block max-sm:px-4 max-sm:py-2"
+                      data-testid={`unit-group-${group.unit}`}
+                    >
+                      <th
+                        colSpan={4}
+                        scope="colgroup"
+                        className="py-2 text-left text-xs font-bold uppercase tracking-wider text-ink-muted sm:pl-5 md:pl-8"
                       >
-                        <td className="align-middle max-sm:row-span-3 max-sm:border-0 max-sm:p-0 max-sm:pt-0.5 sm:pl-5 md:pl-8">
-                          <input
-                            type="checkbox"
-                            className="h-6 w-6 cursor-pointer rounded accent-ink"
-                            checked={marked}
-                            disabled={!chosen || saving}
-                            onChange={() => onToggle(line.product_ref)}
-                            aria-label={`Llevar a convocatoria: ${line.product_name} (${line.presentation_unit})`}
-                            data-testid="select-product"
-                          />
-                        </td>
-                        <td className="max-sm:border-0 max-sm:p-0 [overflow-wrap:anywhere] sm:min-w-48">
-                          <p className="text-base font-semibold text-ink">
-                            {line.product_name} <span className="sr-only">({line.presentation_unit})</span>
-                          </p>
-                          <ProductNote line={line} />
-                        </td>
-                        <td className="align-middle max-sm:border-0 max-sm:p-0 max-sm:pt-3 sm:min-w-44 sm:text-right" data-testid="need">
-                          <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted sm:hidden">Necesidad declarada</span>
-                          <NeedCell line={line} />
-                        </td>
-                        <td className="align-middle max-sm:border-0 max-sm:p-0 max-sm:pt-3 sm:min-w-56 sm:pr-5 sm:text-right md:pr-8">
-                          <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted sm:hidden">Consumo estimado</span>
-                          <div data-testid="reference">
-                            <EstimateCell line={line} link={link} message={messages.perLine.get(line.position) ?? null} />
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                        {group.unit === 'L' ? 'En litros' : 'En kilogramos'}
+                      </th>
+                    </tr>,
+                    ...group.items.map((line) => {
+                      const marked = chosen?.has(line.product_ref) ?? false;
+                      return (
+                        <tr
+                          key={line.position}
+                          className={`max-sm:grid max-sm:grid-cols-[2.75rem_1fr] max-sm:gap-x-2 max-sm:border-b max-sm:border-line max-sm:px-4 max-sm:py-4 ${marked ? 'bg-lime-soft/40' : ''}`}
+                          data-testid={`line-${line.product_name}-${line.base_unit}`}
+                        >
+                          <td className="align-middle max-sm:row-span-3 max-sm:border-0 max-sm:p-0 max-sm:pt-0.5 sm:pl-5 md:pl-8">
+                            <input
+                              type="checkbox"
+                              className="h-6 w-6 cursor-pointer rounded accent-ink"
+                              checked={marked}
+                              disabled={!chosen || saving}
+                              onChange={() => onToggle(line.product_ref)}
+                              aria-label={`Llevar a convocatoria: ${line.product_name} (${line.presentation_unit})`}
+                              data-testid="select-product"
+                            />
+                          </td>
+                          <td className="max-sm:border-0 max-sm:p-0 [overflow-wrap:anywhere] sm:min-w-48">
+                            <p className="text-base font-semibold text-ink">
+                              {line.product_name} <span className="sr-only">({line.presentation_unit})</span>
+                            </p>
+                            <ProductNote line={line} />
+                          </td>
+                          <td className="align-middle max-sm:border-0 max-sm:p-0 max-sm:pt-3 sm:min-w-44 sm:text-right" data-testid="need">
+                            <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted sm:hidden">Necesidad declarada</span>
+                            <NeedCell line={line} />
+                          </td>
+                          <td className="align-middle max-sm:border-0 max-sm:p-0 max-sm:pt-3 sm:min-w-56 sm:pr-5 sm:text-right md:pr-8">
+                            <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted sm:hidden">Consumo estimado</span>
+                            <div data-testid="reference">
+                              <EstimateCell line={line} link={link} message={messages.perLine.get(line.position) ?? null} />
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }),
+                  ])}
                 </tbody>
               </DataTable>
             </div>

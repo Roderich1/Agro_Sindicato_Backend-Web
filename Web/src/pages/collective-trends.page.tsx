@@ -8,6 +8,7 @@ import { Button, Card, Collapsible, DataState, dataStateKindForError, FilterChip
 import { CAMPAIGN_STATUS_TEXT, collectiveError, fmtDateTime, statusReason } from '../lib/collective-text';
 import { reportDisclosureMode } from '../lib/data-mode';
 import { filterHistorySeries, historyProductKey, scopeHistory, type HistoryUnitFilter } from '../lib/history-scope';
+import { normalizeName } from '../lib/product-text';
 import { formatQuantity, isBaseQuantity, type BaseUnit } from '../lib/quantity';
 import { collectiveService } from '../services/collective.service';
 import type { CollectiveTrends, ProjectionType, TrendCampaign, TrendPoint, TrendSeries } from '../types/collective';
@@ -236,10 +237,13 @@ export function CollectiveTrendsView({ headingLevel = 1 }: { headingLevel?: 1 | 
       {history && !loading && (
         <TrendsBody
           trends={history}
+          allCampaigns={trends?.campaigns ?? []}
           visibleSeries={visibleSeries}
           fullSealedCampaigns={fullSealedCampaigns}
           fullSeriesByKey={fullSeriesByKey}
           campaignId={campaignId}
+          unitFilter={unitFilter}
+          searchQuery={searchQuery}
           typeLabel={current.label}
           expandedProductKey={expandedProductKey}
           onToggleProduct={toggleProduct}
@@ -254,10 +258,13 @@ export function CollectiveTrendsView({ headingLevel = 1 }: { headingLevel?: 1 | 
 
 interface TrendsBodyProps {
   trends: CollectiveTrends;
+  allCampaigns: TrendCampaign[];
   visibleSeries: TrendSeries[];
   fullSealedCampaigns: TrendCampaign[];
   fullSeriesByKey: Map<string, TrendSeries>;
   campaignId: string;
+  unitFilter: HistoryUnitFilter;
+  searchQuery: string;
   typeLabel: string;
   expandedProductKey: string | null;
   onToggleProduct: (key: string) => void;
@@ -268,10 +275,13 @@ interface TrendsBodyProps {
 
 function TrendsBody({
   trends,
+  allCampaigns,
   visibleSeries,
   fullSealedCampaigns,
   fullSeriesByKey,
   campaignId,
+  unitFilter,
+  searchQuery,
   typeLabel,
   expandedProductKey,
   onToggleProduct,
@@ -328,12 +338,139 @@ function TrendsBody({
           />
         ))}
       {!policyPending && hasAnySeries && visibleSeries.length > 0 && <HowToRead />}
+      {!policyPending && (
+        <NeedRoundsAndCallRequests
+          campaigns={campaignId ? allCampaigns.filter((c) => c.campaign_ref === campaignId) : allCampaigns}
+          unitFilter={unitFilter}
+          searchQuery={searchQuery}
+        />
+      )}
       <Collapsible title="Ver campañas y cobertura" testId="sources">
         <div className="p-5">
           <CampaignsTable campaigns={trends.campaigns} />
         </div>
       </Collapsible>
     </div>
+  );
+}
+
+function NeedRoundsAndCallRequests({
+  campaigns,
+  unitFilter,
+  searchQuery,
+}: {
+  campaigns: TrendCampaign[];
+  unitFilter: HistoryUnitFilter;
+  searchQuery: string;
+}) {
+  const wanted = normalizeName(searchQuery);
+  const matchesFilter = (unit: 'L' | 'KG', productName: string) =>
+    (unitFilter === 'ALL' || unitFilter === unit) && (!wanted || normalizeName(productName).includes(wanted));
+
+  const items = campaigns
+    .map((campaign) => {
+      const needRounds = (campaign.need_rounds ?? []).filter((r) => matchesFilter(r.presentation_unit, r.product_name));
+      const callRequests = (campaign.call_requests ?? [])
+        .map((call) => ({ ...call, lines: call.lines.filter((l) => matchesFilter(l.presentation_unit, l.product_name)) }))
+        .filter((call) => call.lines.length > 0);
+      return { campaign, needRounds, callRequests };
+    })
+    .filter((entry) => entry.needRounds.length > 0 || entry.callRequests.length > 0);
+
+  if (items.length === 0) return null;
+
+  return (
+    <Card padding="md">
+      <section className="space-y-5" data-testid="round-history-section">
+        <div>
+          <h2 className="font-display text-lg font-bold text-ink">Rondas de necesidad y convocatorias cerradas</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Las necesidades declaradas por ronda y las cantidades solicitadas en convocatorias cerradas se conservan por separado.
+          </p>
+        </div>
+        <div className="space-y-6">
+          {items.map(({ campaign, needRounds, callRequests }) => (
+            <div key={campaign.campaign_ref} className="space-y-4 border-t border-line pt-4 first:border-t-0 first:pt-0">
+              <h3 className="text-base font-bold text-ink">{campaign.name}</h3>
+              {needRounds.length > 0 && (
+                <div className="space-y-2" data-testid={`need-rounds-${campaign.campaign_ref}`}>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-ink-muted">Necesidades declaradas por producto y ronda</h4>
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-sm">
+                      <thead>
+                        <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-ink-muted">
+                          <th className="py-2 pr-4">Producto</th>
+                          <th className="py-2 pr-4">Ronda</th>
+                          <th className="py-2 pr-4">Hito</th>
+                          <th className="py-2 pr-4 text-right">Cantidad declarada</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {needRounds.map((round) => {
+                          const qty =
+                            round.status === 'DISCLOSED' && round.total_base !== null
+                              ? formatQuantity(round.total_base, round.base_unit)
+                              : null;
+                          return (
+                            <tr key={`${round.product_ref}-${round.base_unit}-${round.round_version}-${round.closed_call_ref ?? 'seal'}`}>
+                              <td className="py-2 pr-4 font-medium text-ink">
+                                {round.product_name} ({round.presentation_unit})
+                              </td>
+                              <td className="py-2 pr-4 tabular-nums text-ink-muted">Ronda {round.round_version}</td>
+                              <td className="py-2 pr-4 text-ink-muted">
+                                {round.source === 'CALL_CLOSE'
+                                  ? `Cierre de convocatoria: ${round.closed_call_name ?? 'Cerrada'}`
+                                  : 'Cierre de campaña'}
+                              </td>
+                              <td className="py-2 pr-4 text-right font-semibold tabular-nums text-ink">
+                                {qty ?? statusReason(round.status) ?? 'Sin cifra disponible'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+              {callRequests.length > 0 && (
+                <div className="space-y-2" data-testid={`call-requests-${campaign.campaign_ref}`}>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-ink-muted">Cantidades solicitadas en convocatorias cerradas</h4>
+                  <div className="space-y-3">
+                    {callRequests.map((call) => (
+                      <div key={call.call_ref} className="rounded-lg border border-line bg-canvas/50 p-3">
+                        <p className="font-semibold text-ink">
+                          {call.call_name}{' '}
+                          <span className="font-normal text-ink-muted">· cerrada el {fmtDateTime(call.closed_at)}</span>
+                        </p>
+                        <ul className="mt-2 divide-y divide-line text-sm">
+                          {call.lines.map((line) => {
+                            const qty =
+                              line.visibility === 'VISIBLE' && line.requested_total_base !== null
+                                ? formatQuantity(line.requested_total_base, line.base_unit)
+                                : null;
+                            const hiddenLabel =
+                              line.visibility === 'PENDING_CONSENT' ? 'Consentimiento pendiente' : 'Sin cifra disponible';
+                            return (
+                              <li key={`${line.product_ref}-${line.base_unit}`} className="flex items-center justify-between gap-4 py-1.5">
+                                <span className="text-ink">
+                                  {line.product_name} ({line.presentation_unit})
+                                </span>
+                                <span className="font-semibold tabular-nums text-ink">{qty ?? hiddenLabel}</span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    </Card>
   );
 }
 

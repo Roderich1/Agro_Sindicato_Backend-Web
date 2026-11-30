@@ -1,7 +1,8 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { Prisma, UserRole } from "@prisma/client";
 import { PrismaService } from "@/shared/infrastructure/persistence/prisma/prisma.service";
 import { CollectiveConfig } from "../../collective/application/collective-config";
+import { CollectiveSummary, CollectiveSummaryUseCase, SummaryCell } from "../../collective/application/collective-summary.use-case";
 import { AuthenticatedPrincipal } from "../../iam/application/types/authenticated-principal.type";
 import { byCodeUnits } from "../domain/run-content";
 import { deriveValidity, figuresWithheld, ValidityFacts } from "../domain/validity";
@@ -59,6 +60,7 @@ export class EstimationReadsUseCase {
     private readonly prisma: PrismaService,
     private readonly collective: CollectiveConfig,
     private readonly series: ConsumptionSeriesUseCase,
+    @Optional() private readonly collectiveSummary?: CollectiveSummaryUseCase,
   ) {}
 
   async run(tenantId: string, runId: string) {
@@ -132,6 +134,16 @@ export class EstimationReadsUseCase {
     }
     const reading = new Reading(this.prisma, this.series, principal.tenantId, chain);
     const farmer = principal.role === UserRole.AGRICULTOR;
+    const summaryData =
+      !farmer && this.collectiveSummary
+        ? await this.collectiveSummary.execute(principal.tenantId, target.id)
+        : null;
+    const consumptionCells = new Map<string, SummaryCell>();
+    for (const cell of summaryData?.cells ?? []) {
+      if (cell.projection_type === "CONSUMPTION_TOTAL") {
+        consumptionCells.set(`${cell.product_ref}|${cell.base_unit}`, cell);
+      }
+    }
     const results = [];
     const runs = new Map<string, Awaited<ReturnType<typeof this.loadRun>>>();
     for (const key of [...chosen.keys()].sort(byCodeUnits)) {
@@ -140,7 +152,7 @@ export class EstimationReadsUseCase {
       const run = runs.get(runId)!;
       const result = run.results.find((r) => `${r.canonicalProductId}|${r.baseUnit}` === key)!;
       const summary = await reading.summary(run, result);
-      // EST-D-05: the Farmer gets the estimate, never the naive baseline nor the coverage.
+      // EST-D-05: the Farmer gets the estimate, never the naive baseline, coverage, or collective comparison.
       results.push(
         farmer
           ? {
@@ -157,7 +169,15 @@ export class EstimationReadsUseCase {
               validity: summary.validity,
               validity_reason: summary.validity_reason,
             }
-          : summary,
+          : {
+              ...summary,
+              consumption_comparison: buildConsumptionComparison(
+                summary,
+                target.status,
+                summaryData,
+                consumptionCells.get(key),
+              ),
+            },
       );
     }
     return {
@@ -523,4 +543,151 @@ function spanLength(result: { spanFirstPosition: number | null; spanLastPosition
 
 function sortResults<T extends { canonicalProductId: string; baseUnit: string }>(results: T[]): T[] {
   return [...results].sort((a, b) => (`${a.canonicalProductId}|${a.baseUnit}` < `${b.canonicalProductId}|${b.baseUnit}` ? -1 : 1));
+}
+
+export interface ConsumptionComparison {
+  state: "IN_PROGRESS" | "CLOSED" | "PENDING" | "RESTRICTED" | "NOT_COMPARABLE" | "ESTIMATE_ZERO";
+  outcome: "BELOW" | "MET" | "EXCEEDED" | null;
+  consumed_base: string | null;
+  estimate_base: string | null;
+  progress_percent: string | null;
+  source: "LIVE_SUMMARY" | "SEALED_CAMPAIGN" | "NONE";
+  reason_code: string | null;
+  data_as_of: string | null;
+  pending_changes: boolean;
+}
+
+const MICRO_SCALE = 1_000_000n;
+
+function parseDecimalToMicros(raw: string): bigint {
+  const [intPart, fracPart = ""] = raw.split(".");
+  return BigInt(intPart) * MICRO_SCALE + BigInt(fracPart.padEnd(6, "0").slice(0, 6));
+}
+
+function buildConsumptionComparison(
+  summary: {
+    status: string;
+    reason_code: string | null;
+    estimate_base: string | null;
+    validity_reason: string | null;
+  },
+  campaignStatus: string,
+  collectiveSummary: CollectiveSummary | null,
+  cell: SummaryCell | undefined,
+): ConsumptionComparison {
+  if (campaignStatus === "CANCELADA") {
+    return {
+      state: "NOT_COMPARABLE",
+      outcome: null,
+      consumed_base: null,
+      estimate_base: summary.estimate_base,
+      progress_percent: null,
+      source: "NONE",
+      reason_code: "CAMPAIGN_CANCELLED",
+      data_as_of: null,
+      pending_changes: false,
+    };
+  }
+  if (summary.status !== "ESTIMATED" || summary.estimate_base === null) {
+    return {
+      state: "NOT_COMPARABLE",
+      outcome: null,
+      consumed_base: null,
+      estimate_base: null,
+      progress_percent: null,
+      source: "NONE",
+      reason_code:
+        summary.validity_reason === "SOURCES_WITHDRAWN"
+          ? "SOURCES_WITHDRAWN"
+          : summary.status !== "ESTIMATED"
+            ? (summary.reason_code ?? summary.status)
+            : (summary.validity_reason ?? "NO_ESTIMATE"),
+      data_as_of: null,
+      pending_changes: false,
+    };
+  }
+  if (!collectiveSummary || collectiveSummary.disclosure.mode === "POLICY_PENDING") {
+    return {
+      state: "PENDING",
+      outcome: null,
+      consumed_base: null,
+      estimate_base: summary.estimate_base,
+      progress_percent: null,
+      source: "NONE",
+      reason_code: collectiveSummary ? "POLICY_PENDING" : "NO_COLLECTIVE_SUMMARY",
+      data_as_of: null,
+      pending_changes: false,
+    };
+  }
+  const source: ConsumptionComparison["source"] = collectiveSummary.seal ? "SEALED_CAMPAIGN" : "LIVE_SUMMARY";
+  if (!cell) {
+    return {
+      state: "PENDING",
+      outcome: null,
+      consumed_base: null,
+      estimate_base: summary.estimate_base,
+      progress_percent: null,
+      source,
+      reason_code: "NO_PUBLISHED_CONSUMPTION",
+      data_as_of: null,
+      pending_changes: false,
+    };
+  }
+  if (cell.status !== "DISCLOSED" || cell.total_base === null) {
+    return {
+      state: "RESTRICTED",
+      outcome: null,
+      consumed_base: null,
+      estimate_base: summary.estimate_base,
+      progress_percent: null,
+      source,
+      reason_code: cell.status,
+      data_as_of: cell.data_as_of,
+      pending_changes: cell.pending_changes,
+    };
+  }
+  const consumedMicros = BigInt(cell.total_base) * MICRO_SCALE;
+  const estimateMicros = parseDecimalToMicros(summary.estimate_base);
+  if (estimateMicros === 0n) {
+    return {
+      state: "ESTIMATE_ZERO",
+      outcome: null,
+      consumed_base: cell.total_base,
+      estimate_base: "0",
+      progress_percent: null,
+      source,
+      reason_code: "ESTIMATE_ZERO",
+      data_as_of: cell.data_as_of,
+      pending_changes: cell.pending_changes,
+    };
+  }
+  const tenths = (consumedMicros * 1000n + estimateMicros / 2n) / estimateMicros;
+  const progressPercent =
+    tenths % 10n === 0n ? (tenths / 10n).toString() : `${tenths / 10n}.${tenths % 10n}`;
+  if (campaignStatus === "CERRADA") {
+    const outcome =
+      consumedMicros < estimateMicros ? "BELOW" : consumedMicros === estimateMicros ? "MET" : "EXCEEDED";
+    return {
+      state: "CLOSED",
+      outcome,
+      consumed_base: cell.total_base,
+      estimate_base: summary.estimate_base,
+      progress_percent: progressPercent,
+      source,
+      reason_code: null,
+      data_as_of: cell.data_as_of,
+      pending_changes: cell.pending_changes,
+    };
+  }
+  return {
+    state: "IN_PROGRESS",
+    outcome: null,
+    consumed_base: cell.total_base,
+    estimate_base: summary.estimate_base,
+    progress_percent: progressPercent,
+    source,
+    reason_code: null,
+    data_as_of: cell.data_as_of,
+    pending_changes: cell.pending_changes,
+  };
 }

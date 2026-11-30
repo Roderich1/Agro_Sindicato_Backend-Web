@@ -1,6 +1,17 @@
 import axios from 'axios';
 import { OFFLINE_MESSAGE } from './format';
-import type { FailureCode, JobStatus, ReasonCode, ResultStatus, StopCode, Validity, ValidityReason } from '../types/estimation';
+import { decimalToPresentation, groupDecimal, toPresentation, type BaseUnit } from './quantity';
+import type {
+  ConsumptionComparison,
+  ConsumptionComparisonOutcome,
+  FailureCode,
+  JobStatus,
+  ReasonCode,
+  ResultStatus,
+  StopCode,
+  Validity,
+  ValidityReason,
+} from '../types/estimation';
 
 /** F12-EST-06 (#179): textos de INT-09 para personas, sin códigos internos a la vista. */
 
@@ -131,4 +142,87 @@ export function newRequestId(): string {
   bytes[8] = (bytes[8]! & 0x3f) | 0x80;
   const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export const COMPARISON_OUTCOME_TEXT: Record<ConsumptionComparisonOutcome, string> = {
+  BELOW: 'Por debajo de la estimación',
+  MET: 'Alcanzó la estimación',
+  EXCEEDED: 'Superó la estimación',
+};
+
+export interface FormattedComparison {
+  headline: string;
+  detail: string | null;
+  tone: 'ok' | 'warn' | 'muted';
+}
+
+function unitWord(unit: BaseUnit): string {
+  return unit === 'G' ? 'kg' : 'L';
+}
+
+/**
+ * Formatea la comparación del consumo acumulado publicado frente a la estimación
+ * de referencia (`75 de 100 kg estimados (75 %)` y resultado al cierre).
+ */
+export function formatConsumptionComparison(
+  comparison: ConsumptionComparison | undefined,
+  unit: BaseUnit,
+): FormattedComparison | null {
+  if (!comparison) return null;
+  const u = unitWord(unit);
+  const consumedPres = comparison.consumed_base !== null ? toPresentation(comparison.consumed_base) : null;
+  const estimatePres = comparison.estimate_base !== null ? decimalToPresentation(comparison.estimate_base) : null;
+
+  switch (comparison.state) {
+    case 'PENDING':
+      return {
+        headline: 'Cifra pendiente',
+        detail:
+          comparison.reason_code === 'NO_PUBLISHED_CONSUMPTION'
+            ? 'Todavía no hay consumo publicado en esta campaña.'
+            : 'Sin datos disponibles.',
+        tone: 'warn',
+      };
+    case 'RESTRICTED':
+      return {
+        headline: 'Cifra restringida',
+        detail: 'El consumo publicado no se divulga bajo la política vigente.',
+        tone: 'warn',
+      };
+    case 'NOT_COMPARABLE':
+      return {
+        headline: 'No comparable',
+        detail:
+          comparison.reason_code === 'SOURCES_WITHDRAWN'
+            ? 'Fuentes históricas retiradas.'
+            : 'Sin estimación de referencia comparable.',
+        tone: 'muted',
+      };
+    case 'ESTIMATE_ZERO':
+      return {
+        headline: 'Estimación 0',
+        detail: consumedPres !== null ? `${groupDecimal(consumedPres)} ${u} publicados` : null,
+        tone: 'muted',
+      };
+    case 'IN_PROGRESS':
+    case 'CLOSED': {
+      const pct = comparison.progress_percent ? `${comparison.progress_percent.replace('.', ',')} %` : null;
+      const ratio =
+        consumedPres !== null && estimatePres !== null
+          ? `${groupDecimal(consumedPres)} de ${groupDecimal(estimatePres)} ${u} estimados${pct ? ` (${pct})` : ''}`
+          : null;
+      if (comparison.state === 'CLOSED' && comparison.outcome) {
+        return {
+          headline: COMPARISON_OUTCOME_TEXT[comparison.outcome],
+          detail: ratio,
+          tone: comparison.outcome === 'EXCEEDED' ? 'warn' : 'ok',
+        };
+      }
+      return {
+        headline: ratio ?? 'En curso',
+        detail: comparison.pending_changes ? 'Con cambios recibidos sin publicar.' : null,
+        tone: 'ok',
+      };
+    }
+  }
 }

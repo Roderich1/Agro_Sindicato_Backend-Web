@@ -11,7 +11,9 @@ import { reportDisclosureMode } from '../lib/data-mode';
 import { CAMPAIGNS_PATH, COLLECTIVE_PATHS, isCollectiveRole } from '../lib/navigation';
 import { collectiveService } from '../services/collective.service';
 import type { Campaign } from '../types/campaigns';
-import type { CollectiveSummary, ProposalSummary } from '../types/collective';
+import type { CollectiveSummary, ProposalSummary, TrendCallRequest, TrendNeedRound, TrendNeedTotal } from '../types/collective';
+import { formatQuantity } from '../lib/quantity';
+import { statusReason } from '../lib/collective-text';
 import { fmtCampaignDay, isEstimatedEndOverdue } from './campaign-dates';
 import { CampaignActions, OverdueNote } from './campaigns.page';
 
@@ -58,6 +60,8 @@ export function CampaignDetailPage() {
   const [summaryError, setSummaryError] = useState<Failure | null>(null);
   const [proposals, setProposals] = useState<ProposalSummary[] | null>(null);
   const [proposalsError, setProposalsError] = useState<Failure | null>(null);
+  const [loadedRoundHistory, setRoundHistory] = useState<{ campaignId: string; needRounds: TrendNeedRound[]; needTotals: TrendNeedTotal[]; callRequests: TrendCallRequest[] } | null>(null);
+  const roundHistory = loadedRoundHistory?.campaignId === id ? loadedRoundHistory : null;
   const [message, setMessage] = useState<string | null>(null);
   const current = useRef(id);
   const requested = useRef<string | null>(null);
@@ -86,6 +90,26 @@ export function CampaignDetailPage() {
     }
   }, []);
 
+  const loadHistory = useCallback(async (campaignId: string) => {
+    try {
+      const data = await collectiveService.trends('DECLARED_NEED');
+      if (current.current !== campaignId) return;
+      const entry = data?.campaigns?.find((c) => c.campaign_ref === campaignId);
+      if (entry && (entry.need_rounds?.length || entry.need_totals?.length || entry.call_requests?.length)) {
+        setRoundHistory({
+          campaignId,
+          needRounds: entry.need_rounds ?? [],
+          needTotals: entry.need_totals ?? [],
+          callRequests: entry.call_requests ?? [],
+        });
+      } else {
+        setRoundHistory(null);
+      }
+    } catch {
+      // Opcional en detalle de campaña; el resumen y los borradores siguen siendo independientes.
+    }
+  }, []);
+
   const found = Boolean(campaign);
   const { loading: listLoading, error: listError, refresh: refreshList } = session;
   useEffect(() => {
@@ -104,12 +128,12 @@ export function CampaignDetailPage() {
     // Una sola visita por campaña aunque el efecto se repita (StrictMode).
     if (!collective || requested.current === id) return;
     requested.current = id;
-    void Promise.resolve().then(() => Promise.all([loadSummary(id), loadProposals(id)]));
-  }, [id, found, collective, listLoading, listError, refreshList, loadSummary, loadProposals]);
+    void Promise.resolve().then(() => Promise.all([loadSummary(id), loadProposals(id), loadHistory(id)]));
+  }, [id, found, collective, listLoading, listError, refreshList, loadSummary, loadProposals, loadHistory]);
 
   const changed = async (text: string) => {
     setMessage(text);
-    await Promise.all([refreshList(), loadSummary(id)]);
+    await Promise.all([refreshList(), loadSummary(id), loadHistory(id)]);
   };
 
   const backLink = (
@@ -254,6 +278,79 @@ export function CampaignDetailPage() {
                   </li>
                 ))}
               </ul>
+            )}
+          </section>
+        )}
+        {collective && roundHistory && (roundHistory.needRounds.length > 0 || roundHistory.needTotals.length > 0 || roundHistory.callRequests.length > 0) && (
+          <section className={`${surfaceClass} min-w-0 space-y-5 px-5 py-6 sm:px-8`} aria-labelledby="rounds-title" data-testid="detail-rounds">
+            <h2 id="rounds-title" className="font-display text-2xl font-bold text-ink">
+              Histórico de rondas y convocatorias cerradas
+            </h2>
+            {roundHistory.needTotals.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">Total declarado en la campaña por producto</h3>
+                <ul className="divide-y divide-line text-sm">
+                  {roundHistory.needTotals.map((total) => (
+                    <li key={`${total.product_ref}-${total.base_unit}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <span>{total.product_name}</span>
+                      <span className="font-semibold tabular-nums">
+                        {total.status === 'DISCLOSED'
+                          ? formatQuantity(total.total_base, total.base_unit)
+                          : total.status === 'OVERFLOW' ? statusReason('OVERFLOW') : 'Total restringido'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {roundHistory.needRounds.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">Necesidades declaradas por producto y ronda</h3>
+                <ul className="divide-y divide-line text-sm">
+                  {roundHistory.needRounds.map((round) => {
+                    const qty =
+                      round.status === 'DISCLOSED' && round.total_base !== null
+                        ? formatQuantity(round.total_base, round.base_unit)
+                        : null;
+                    return (
+                      <li key={`${round.product_ref}-${round.base_unit}-${round.round_version}-${round.closed_call_ref ?? 'seal'}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <span className="text-ink">
+                          {round.product_name} ({round.presentation_unit}) · Ronda {round.round_version} ·{' '}
+                          <span className="text-ink-muted">
+                            {round.source === 'CALL_CLOSE' ? `Cierre ${round.closed_call_name ?? 'convocatoria'}` : 'Cierre de campaña'}
+                          </span>
+                        </span>
+                        <span className="font-semibold tabular-nums text-ink">{qty ?? statusReason(round.status) ?? 'Sin cifra disponible'}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+            {roundHistory.callRequests.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">Cantidades solicitadas en convocatorias cerradas</h3>
+                <ul className="space-y-3 text-sm">
+                  {roundHistory.callRequests.map((call) => (
+                    <li key={call.call_ref} className="rounded-lg border border-line bg-canvas/50 p-3">
+                      <p className="font-semibold text-ink">{call.call_name} · cerrada el {fmtDateTime(call.closed_at)}</p>
+                      <ul className="mt-1.5 divide-y divide-line">
+                        {call.lines.map((line) => {
+                          const qty = line.visibility === 'VISIBLE' && line.requested_total_base !== null ? formatQuantity(line.requested_total_base, line.base_unit) : null;
+                          return (
+                            <li key={`${line.product_ref}-${line.base_unit}`} className="flex items-center justify-between gap-4 py-1">
+                              <span className="text-ink">{line.product_name} ({line.presentation_unit})</span>
+                              <span className="font-semibold tabular-nums text-ink">
+                                {qty ?? (line.visibility === 'PENDING_CONSENT' ? 'Consentimiento pendiente' : 'Sin cifra disponible')}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </section>
         )}

@@ -87,3 +87,4 @@ jobs:
       # F07 sellado e histórico (2026-10-23): sellado, Sync v1 tras el sellado,
       # tendencias y migración desde la base previa.
       - run: F07_SEAL_PG_TEST_URL="$DATABASE_URL" npx jest f07-collective-seal.postgres.spec.ts --runInBand
+      - run: NEEDS_VALIDITY_PG_TEST_URL="$DATABASE_URL" npx jest needs-validity-round-reset.postgres.spec.ts --runInBand

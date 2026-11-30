@@ -29,6 +29,7 @@ import {
   zoneLabel,
 } from './xlsx-common';
 import { buildXlsx, type XlsxCell } from './xlsx-writer';
+import { groupAndSortByUnit } from './need-sort';
 import type { CollectiveSummary, SummaryCell } from '../types/collective';
 
 export interface SummaryXlsxInput {
@@ -88,7 +89,15 @@ export function buildSummaryXlsx(input: SummaryXlsxInput): BuiltXlsx {
   const offset = input.utcOffsetMinutes ?? BOLIVIA_OFFSET;
   const zone = zoneLabel(offset);
   const pending = summary.disclosure.mode === 'POLICY_PENDING';
-  const needs = summary.cells.filter((cell) => cell.projection_type === 'DECLARED_NEED');
+  const needs = groupAndSortByUnit(
+    summary.cells.filter((cell) => cell.projection_type === 'DECLARED_NEED'),
+    (cell) => ({
+      unit: cell.presentation_unit,
+      productName: cell.product_name,
+      visible: cell.status === 'DISCLOSED',
+      quantityBase: cell.total_base,
+    }),
+  ).flatMap((group) => group.items);
   const consumption = summary.cells.filter((cell) => cell.projection_type === 'CONSUMPTION_TOTAL');
   const headers = [
     'Producto',

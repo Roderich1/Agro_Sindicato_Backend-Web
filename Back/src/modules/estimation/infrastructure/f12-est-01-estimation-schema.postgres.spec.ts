@@ -106,9 +106,16 @@ describePostgres("F12-EST-01 estimation schema", () => {
         campaigns: await db.agriculturalCampaign.findMany({ orderBy: { id: "asc" } }),
         products: await db.product.findMany({ orderBy: { id: "asc" } }),
         associations: await db.productCanonicalAssociation.findMany({ orderBy: { id: "asc" } }),
-        contributions: await db.syncV1Contribution.findMany({ orderBy: { id: "asc" } }),
-        // E4: CollectiveRelease.policy is omitted (this base predates it; the dump compares the same columns).
-        releases: await db.collectiveRelease.findMany({ orderBy: { id: "asc" }, include: { items: true }, omit: { policy: true } }),
+        contributions: await db.syncV1Contribution.findMany({
+          orderBy: { id: "asc" },
+          omit: { validUntilDay: true, expiresAt: true, roundVersion: true, archivedByCallId: true, archivedAt: true },
+        }),
+        // E4: CollectiveRelease.policy and post-F07 roundVersion columns are omitted (this base predates them).
+        releases: await db.collectiveRelease.findMany({
+          orderBy: { id: "asc" },
+          include: { items: { omit: { roundVersion: true } } },
+          omit: { policy: true, roundVersion: true },
+        }),
         seals: await db.collectiveSeal.findMany({
           orderBy: { id: "asc" },
           include: { entries: { orderBy: [{ projectionType: "asc" }, { canonicalProductId: "asc" }, { baseUnit: "asc" }] } },
@@ -203,6 +210,7 @@ describePostgres("F12-EST-01 estimation schema", () => {
         productId: f.products.liquidA, baseUnit: "ML", status: "ACTIVE", quantityBase: 0n, lastSequence: 1,
         headOperationId: randomUUID(), acceptedAt: new Date("2026-03-01T00:00:00.000Z"),
       },
+      select: { id: true },
     });
     const release = async (campaignId: string, totalBase: bigint, product = f.products.liquidA, baseUnit: "ML" | "G" = "ML") =>
       (

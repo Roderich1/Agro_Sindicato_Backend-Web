@@ -1,5 +1,6 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { Inject, Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import { PrismaService } from "@/shared/infrastructure/persistence/prisma/prisma.service";
+import { SYNC_V1_CLOCK, systemSyncClock, type SyncV1Clock } from "@/modules/sync-v1/domain/validity";
 import { Cell, CellKey, cellId, consolidate } from "../domain/consolidation";
 import {
   CellDecision,
@@ -18,6 +19,8 @@ import {
 } from "./summary/collective-summary.formatters";
 import {
   fetchCanonicalMap,
+  fetchDeclaredNeedRoundMap,
+  fetchAbsentNeedKeysInCurrentRound,
   fetchEligibleContributions,
   fetchLinkedMembers,
   fetchProductNames,
@@ -71,6 +74,7 @@ export class CollectiveSummaryUseCase {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: CollectiveConfig,
+    @Optional() @Inject(SYNC_V1_CLOCK) private readonly clock: SyncV1Clock = systemSyncClock,
   ) {}
 
   async execute(tenantId: string, campaignId: string): Promise<CollectiveSummary> {
@@ -181,15 +185,21 @@ export class CollectiveSummaryUseCase {
     Pick<CollectiveSummary, "disclosure" | "coverage" | "cells"> &
       Required<Pick<DecidedSummary, "releaseOf" | "population">>
   > {
-    const contributions = await fetchEligibleContributions(tx, tenantId, campaignId);
-    const canonicalOf = await fetchCanonicalMap(tx, tenantId);
+    const now = this.clock.now();
+    const [contributions, canonicalOf, roundMap] = await Promise.all([
+      fetchEligibleContributions(tx, tenantId, campaignId, now),
+      fetchCanonicalMap(tx, tenantId),
+      fetchDeclaredNeedRoundMap(tx, tenantId, campaignId),
+    ]);
     const cells = consolidate(contributions, canonicalOf);
-    const histories = await fetchReleaseHistories(tx, tenantId, campaignId);
+    const [histories, absentNeeds] = await Promise.all([
+      fetchReleaseHistories(tx, tenantId, campaignId, roundMap),
+      fetchAbsentNeedKeysInCurrentRound(tx, tenantId, campaignId, canonicalOf, roundMap, now),
+    ]);
     const policy = this.config.policy;
     const byCell = new Map([...histories].map(([id, { history }]) => [id, history]));
     const decisions =
       policy === "F07-POL-02" ? decideCellsWithoutThreshold(cells, byCell) : decideCells(cells, byCell);
-    const now = new Date();
     const output: { key: CellKey; decision: CellDecision; cell: Cell | null; prior: PriorRelease | null }[] = [];
     for (const cell of cells) {
       const id = cellId(cell);
@@ -198,6 +208,12 @@ export class CollectiveSummaryUseCase {
       histories.delete(id);
     }
     for (const { key, history } of histories.values()) {
+      const id = cellId(key);
+      // If a DECLARED_NEED cell lost all active contributions purely due to validity expiration
+      // (with no withdrawn/contested entry left in the active round), omit it cleanly from Resumen.
+      if (key.projectionType === "DECLARED_NEED" && absentNeeds.expired.has(id) && !absentNeeds.suppressed.has(id)) {
+        continue;
+      }
       const prior = history[0]!;
       output.push({
         key,
@@ -207,7 +223,7 @@ export class CollectiveSummaryUseCase {
       });
     }
     const names = await fetchProductNames(tx, output.map((entry) => entry.key.canonicalProductId));
-    const { result, releaseOf } = await this.materializeCells(tx, tenantId, campaignId, policy, now, persist, output, names);
+    const { result, releaseOf } = await this.materializeCells(tx, tenantId, campaignId, policy, now, persist, output, names, roundMap);
     sortCells(result);
     const linked = await fetchLinkedMembers(tx, tenantId);
     return {
@@ -240,6 +256,7 @@ export class CollectiveSummaryUseCase {
     persist: boolean,
     output: { key: CellKey; decision: CellDecision; cell: Cell | null; prior: PriorRelease | null }[],
     names: Map<string, string>,
+    roundMap: ReadonlyMap<string, number>,
   ) {
     const result: SummaryCell[] = [];
     const releaseOf = new Map<string, string>();
@@ -254,6 +271,10 @@ export class CollectiveSummaryUseCase {
         base_unit: key.baseUnit,
         presentation_unit: key.baseUnit === "ML" ? ("L" as const) : ("KG" as const),
       };
+      const cellRound =
+        key.projectionType === "DECLARED_NEED"
+          ? (roundMap.get(`${key.canonicalProductId}|${key.baseUnit}`) ?? 1)
+          : 1;
       switch (decision.kind) {
         case "RELEASE": {
           if (!persist) {
@@ -273,11 +294,13 @@ export class CollectiveSummaryUseCase {
               dataAsOf: cell!.dataAsOf,
               releasedAt: now,
               policy,
+              roundVersion: cellRound,
               items: {
                 create: cell!.contributions.map((contribution) => ({
                   contributionId: contribution.contributionId,
                   sequence: contribution.sequence,
                   quantityBase: contribution.quantityBase,
+                  roundVersion: cellRound,
                 })),
               },
             },

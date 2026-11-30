@@ -1,5 +1,5 @@
-import { Injectable, Logger } from "@nestjs/common";
-import { Prisma, SyncV1Contribution } from "@prisma/client";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
+import { DeclaredNeedVersionEventKind, Prisma, SyncV1Contribution } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "@/shared/infrastructure/persistence/prisma/prisma.service";
 import { sealLockKey } from "@/modules/collective/domain/seal";
@@ -12,6 +12,7 @@ import type {
   JournalResultCode,
 } from "../domain/sync-v1-journal.repository";
 import { baseUnitForCentralUnit } from "../domain/units";
+import { parseCivilDay, SYNC_V1_CLOCK, type SyncV1Clock, systemSyncClock } from "../domain/validity";
 import { PrismaSyncV1ContributionRepository } from "../infrastructure/prisma-sync-v1-contribution.repository";
 import { PrismaSyncV1JournalRepository } from "../infrastructure/prisma-sync-v1-journal.repository";
 import { SyncV1Config } from "./sync-v1-config";
@@ -44,6 +45,7 @@ export class PushOperationUseCase {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: SyncV1Config,
+    @Optional() @Inject(SYNC_V1_CLOCK) private readonly clock: SyncV1Clock = systemSyncClock,
   ) {
     this.journal = new PrismaSyncV1JournalRepository(prisma);
   }
@@ -181,9 +183,16 @@ export class PushOperationUseCase {
     envelope: SyncV1Envelope,
   ): Promise<SyncV1Ack> {
     const owner = { tenantId: identity.tenantId, memberId: identity.memberId };
-    const { campaign_ref, product_ref, base_unit, quantity_base } =
-      envelope.payload;
+    const {
+      campaign_ref,
+      product_ref,
+      base_unit,
+      quantity_base,
+      valid_until,
+      round_version,
+    } = envelope.payload;
     const valued = envelope.action !== "CANCEL";
+    const now = this.clock.now();
 
     // F07 seal (F07_SEALED_HISTORY_CONTRACT §3.5, §7): shared against the
     // seal's exclusive lock, for every action that reaches a decision, so this
@@ -230,6 +239,47 @@ export class PushOperationUseCase {
       return this.reject(tx, identity, "CAMPAIGN_NOT_OPEN", current?.id ?? null);
     }
 
+    let canonicalProductId = product.id;
+    let currentRound = 1;
+    if (envelope.projectionType === "DECLARED_NEED") {
+      const association = await tx.productCanonicalAssociation.findFirst({
+        where: { tenantId: identity.tenantId, productId: product.id, validTo: null },
+        select: { canonicalProductId: true },
+      });
+      canonicalProductId = association?.canonicalProductId ?? product.id;
+      const round = await tx.declaredNeedRound.findUnique({
+        where: {
+          tenantId_campaignId_canonicalProductId_baseUnit: {
+            tenantId: identity.tenantId,
+            campaignId: campaign.id,
+            canonicalProductId,
+            baseUnit: base_unit,
+          },
+        },
+        select: { roundVersion: true },
+      });
+      currentRound = round?.roundVersion ?? 1;
+    }
+
+    const parsedValidity = valid_until ? parseCivilDay(valid_until) : null;
+    if (envelope.projectionType === "DECLARED_NEED" && valued) {
+      const submittedRound = round_version ?? 1;
+      if (submittedRound > currentRound || (round_version === undefined && currentRound > 1)) {
+        const current = await this.contributions.find(tx, key);
+        // Older APKs recognize this terminal response and retain the local declaration.
+        return this.reject(tx, identity, "INVALID_TRANSITION", current?.id ?? null);
+      }
+      if (submittedRound < currentRound) {
+        const current = await this.contributions.lockOrCreate(tx, key);
+        return this.recordStaleRound(tx, identity, current.id);
+      }
+      if ((valid_until !== undefined || round_version !== undefined) &&
+          (!parsedValidity || parsedValidity.expiresAt.getTime() < now.getTime())) {
+        const current = await this.contributions.find(tx, key);
+        return this.reject(tx, identity, "VALID_UNTIL_INVALID", current?.id ?? null);
+      }
+    }
+
     const contribution = await this.contributions.lockOrCreate(tx, key);
     const predecessorId = envelope.causal.predecessorOperationId;
     const predecessor = await this.contributions.predecessorInfo(
@@ -262,13 +312,25 @@ export class PushOperationUseCase {
     if (decision.kind === "REJECT") return this.reject(tx, identity, decision.code, contribution.id);
     const result =
       decision.kind === "CONFLICT"
-        ? await this.conflict(tx, identity, contribution, decision)
-        : await this.apply(tx, identity, contribution, decision, quantity_base);
+        ? await this.conflict(tx, identity, contribution, decision, now)
+        : await this.apply(tx, identity, contribution, decision, quantity_base, {
+            now,
+            canonicalProductId,
+            roundVersion: envelope.projectionType === "DECLARED_NEED" ? currentRound : (contribution.roundVersion ?? 1),
+            validUntilDay: parsedValidity?.dayDate ?? null,
+            expiresAt: parsedValidity?.expiresAt ?? null,
+          });
     // Only a CANCEL gets here in a sealed campaign. Its withdrawal (applied,
     // or disputed: no active contribution is left either way) takes away the
     // visibility of the sealed figures that included this contribution; the
     // sealed data itself does not change (contract §5.2).
-    if (seal) await this.withdrawSealedVisibility(tx, seal.id, contribution.id);
+    if (envelope.action === "CANCEL" && envelope.projectionType === "DECLARED_NEED") {
+      await tx.declaredNeedRoundSnapshotContribution.updateMany({
+        where: { contributionId: contribution.id, withdrawnAt: null },
+        data: { withdrawnAt: now },
+      });
+    }
+    if (seal) await this.withdrawSealedVisibility(tx, seal.id, contribution.id, now);
     return result;
   }
 
@@ -276,10 +338,11 @@ export class PushOperationUseCase {
     tx: Prisma.TransactionClient,
     sealId: string,
     contributionId: string,
+    now: Date,
   ): Promise<void> {
     await tx.$executeRaw`
       UPDATE "CollectiveSealEntry" e
-      SET "visibilityWithdrawnAt" = now()
+      SET "visibilityWithdrawnAt" = ${now}
       FROM "CollectiveReleaseItem" i
       WHERE e."sealId" = ${sealId}::uuid
         AND e."releaseId" = i."releaseId"
@@ -293,8 +356,15 @@ export class PushOperationUseCase {
     contribution: SyncV1Contribution,
     decision: { status: "ACTIVE" | "CANCELLED"; resolvesDispute: boolean },
     quantity: string | null,
+    needMeta: {
+      now: Date;
+      canonicalProductId: string;
+      roundVersion: number;
+      validUntilDay: Date | null;
+      expiresAt: Date | null;
+    },
   ): Promise<SyncV1Ack> {
-    const now = new Date();
+    const { now, canonicalProductId, roundVersion, validUntilDay, expiresAt } = needMeta;
     const sequence = contribution.lastSequence + 1;
     if (decision.resolvesDispute && contribution.reconciliationReference) {
       await tx.syncV1Dispute.update({
@@ -306,13 +376,24 @@ export class PushOperationUseCase {
         },
       });
     }
+    const isNeed = contribution.projectionType === "DECLARED_NEED";
+    const nextQty = decision.status === "ACTIVE" ? BigInt(quantity!) : null;
     await tx.syncV1Contribution.update({
       where: { id: contribution.id },
       data: {
         status: decision.status,
         headOperationId: identity.operationId,
         // A total replaces the previous one; it is never added to it.
-        quantityBase: decision.status === "ACTIVE" ? BigInt(quantity!) : null,
+        quantityBase: nextQty,
+        ...(isNeed
+          ? {
+              validUntilDay: decision.status === "ACTIVE" ? validUntilDay : null,
+              expiresAt: decision.status === "ACTIVE" ? expiresAt : null,
+              roundVersion,
+              archivedByCallId: null,
+              archivedAt: null,
+            }
+          : {}),
         reconciliationReference: null,
         lastSequence: sequence,
         // A resolution fences every earlier branch (contract §6).
@@ -322,6 +403,47 @@ export class PushOperationUseCase {
         acceptedAt: now,
       },
     });
+    if (isNeed) {
+      const targetRound = decision.status === "ACTIVE" ? roundVersion : Math.max(contribution.roundVersion ?? 1, roundVersion);
+      const lastVer = await tx.declaredNeedVersion.findFirst({
+        where: { contributionId: contribution.id, roundVersion: targetRound },
+        orderBy: { versionNumber: "desc" },
+        select: { versionNumber: true, quantityBase: true, validUntilDay: true, eventKind: true },
+      });
+      let eventKind: DeclaredNeedVersionEventKind;
+      if (decision.status === "CANCELLED") {
+        eventKind = "CANCELLED";
+      } else if (!lastVer || lastVer.eventKind === "CANCELLED" || lastVer.eventKind === "ARCHIVED_BY_CALL") {
+        eventKind = "PUBLISHED";
+      } else {
+        const prevDay = lastVer.validUntilDay?.toISOString().slice(0, 10) ?? null;
+        const nextDay = validUntilDay?.toISOString().slice(0, 10) ?? null;
+        eventKind =
+          lastVer.quantityBase === nextQty && prevDay !== nextDay
+            ? "RENEWED"
+            : "UPDATED";
+      }
+      await tx.declaredNeedVersion.create({
+        data: {
+          id: randomUUID(),
+          tenantId: contribution.tenantId,
+          campaignId: contribution.campaignId,
+          memberId: contribution.memberId,
+          contributionId: contribution.id,
+          productId: contribution.productId,
+          canonicalProductId,
+          baseUnit: contribution.baseUnit,
+          roundVersion: targetRound,
+          versionNumber: (lastVer?.versionNumber ?? 0) + 1,
+          eventKind,
+          quantityBase: nextQty,
+          validUntilDay: decision.status === "ACTIVE" ? validUntilDay : null,
+          expiresAt: decision.status === "ACTIVE" ? expiresAt : null,
+          operationId: identity.operationId,
+          recordedAt: now,
+        },
+      });
+    }
     await this.journal.finalize(
       identity,
       {
@@ -338,6 +460,24 @@ export class PushOperationUseCase {
     return ack(identity.operationId, "APPLIED", "OK", { serverAcceptedAt: now });
   }
 
+  /** A stale round preserves the current head and any independent causal dispute. */
+  private async recordStaleRound(
+    tx: Prisma.TransactionClient,
+    identity: JournalIdentity,
+    contributionId: string,
+  ): Promise<SyncV1Ack> {
+    const reconciliationReference = identity.operationId;
+    await this.journal.finalize(identity, {
+      outcome: "CONFLICT",
+      disposition: "KEEP_FOR_RECONCILIATION",
+      resultCode: "ROUND_STALE",
+      serverAcceptedAt: null,
+      reconciliationReference,
+      contributionId,
+    }, tx);
+    return ack(identity.operationId, "CONFLICT", "ROUND_STALE", { reconciliationReference });
+  }
+
   private async conflict(
     tx: Prisma.TransactionClient,
     identity: JournalIdentity,
@@ -346,10 +486,10 @@ export class PushOperationUseCase {
       code: "CAUSAL_FORK" | "STALE_PREDECESSOR" | "CANCELLED_PREDECESSOR" | "RECONCILIATION_STALE";
       dispute: "OPEN" | "ROTATE" | "KEEP";
     },
+    now: Date,
   ): Promise<SyncV1Ack> {
     let reference = contribution.reconciliationReference;
     if (decision.dispute !== "KEEP") {
-      const now = new Date();
       if (decision.dispute === "ROTATE" && reference) {
         await tx.syncV1Dispute.update({
           where: { id: reference },
