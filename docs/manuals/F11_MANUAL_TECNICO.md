@@ -46,7 +46,7 @@ Comprobado en HOST con PostgreSQL desechable, en navegador contra el servidor re
 |---|---|---|---|
 | **Mobile** | Flutter, SQLite local (`agroquimicos_v2.db`, esquema 10; **esquema 11** en `1d77c14`, 2026-10-24) | Sistema de registro de cada agricultor: compras, inventario, aplicaciones, transferencias, necesidades, fotos. Funciona sin conexión | ADR-001; Mobile `lib/data/app_database.dart` |
 | **Central** | NestJS + Prisma + PostgreSQL 16 | Identidad (cuentas, miembros, tenant, registro de cliente, sesión v2), campañas y catálogos compartidos, Sync v1 idempotente, proyección colectiva autorizada, propuesta de compra conjunta, metadatos de respaldos | ADR-001; `docs/architecture/F01_INTEGRATION_DECISIONS.md` |
-| **Web** | React 19 + Vite, servida por nginx | Sólo Directiva y Administrador: agregados autorizados, cobertura, reconciliación, propuesta y CSV, campañas, usuarios. Sin registro de operaciones del agricultor | ADR-001; ADR-003; `Web/src/lib/navigation.ts` |
+| **Web** | React 19 + Vite, servida por nginx | Sólo Directiva y Administrador: agregados autorizados, cobertura, reconciliación, propuesta y CSV, campañas, usuarios. Sin registro de operaciones del agricultor | ADR-001; ADR-003; `Web/src/app/navigation.ts` |
 | **Almacenamiento de respaldos** | Disco local (desarrollo) o Backblaze B2 por su API S3 | Binarios opacos, fuera de PostgreSQL, detrás del puerto `BackupStorage`. Desde el 2026-10-24, el teléfono sube sólo el formato 2, cifrado con la clave del agricultor; el formato 1 (`.agrobackup` sin cifrar) se sigue admitiendo por compatibilidad (§5.2) | DEC-F01-10 (actualización del 2026-10-19); Mobile F08-ADR-003 |
 
 **Qué cruza cada frontera:**

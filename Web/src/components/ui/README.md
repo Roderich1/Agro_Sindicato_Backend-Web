@@ -617,7 +617,7 @@ Un icono nuevo se pide a BASE o se añade aquí en la integración.
 
 ---
 
-## Armazón (`components/app-shell.tsx`)
+## Armazón (`app/shell/app-shell.tsx`)
 
 ```ts
 interface AppShellProps { title: string; section: string; actions?: ReactNode; children: ReactNode;
@@ -656,7 +656,7 @@ interface AppShellProps { title: string; section: string; actions?: ReactNode; c
 - El lector de pantalla oye «(N pendientes)».
 - La insignia «Por identificar» ya la pone el armazón, con el contexto `contexts/identification-pending` (ver abajo).
 
-Las etiquetas, iconos, descripciones, grupos y subvistas salen de `lib/navigation.ts`: `NAV_ITEMS`, `NAV_SECTIONS` y `MOBILE_BOTTOM_PATHS`. Qué ve cada rol lo sigue decidiendo `menuPathsFor`.
+Las etiquetas, iconos, descripciones, grupos y subvistas salen de `app/navigation.ts`: `NAV_ITEMS`, `NAV_SECTIONS` y `MOBILE_BOTTOM_PATHS`. Qué ve cada rol lo sigue decidiendo `menuPathsFor`.
 
 ### Insignia «Por identificar» y señal de refresco (H-02, U.5)
 
