@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IdentificationPendingContext } from '../contexts/identification-pending';
@@ -9,7 +9,7 @@ import { CAMPAIGN, renderAt } from '../test/render';
 import { CollectiveSummaryPage } from './collective-summary.page';
 
 vi.mock('../services/collective.service', () => ({
-  collectiveService: { summary: vi.fn(), sealState: vi.fn(), seal: vi.fn(), generateProposal: vi.fn() },
+  collectiveService: { publishedSummary: vi.fn(), sealState: vi.fn(), seal: vi.fn(), generateProposal: vi.fn() },
 }));
 vi.mock('../services/campaigns.service', () => ({ campaignsService: { list: vi.fn() } }));
 
@@ -45,7 +45,7 @@ describe('Resumen v2 (láminas 03, 05 y 35)', () => {
   });
 
   it('cabecera: selector, chips, «Revisar borrador», cobertura y recuentos por estado, sin escribir nada', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(summaryWith(CELLS));
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(summaryWith(CELLS));
     show();
     await screen.findByTestId('coverage');
     const hero = screen.getByTestId('toolbar');
@@ -63,7 +63,7 @@ describe('Resumen v2 (láminas 03, 05 y 35)', () => {
   });
 
   it('«Para atender»: borrador, cifras anteriores y «N productos por identificar» con el recuento real', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(summaryWith(CELLS));
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(summaryWith(CELLS));
     show(6);
     const list = await screen.findByTestId('pending-actions');
     expect(within(list).getByTestId('action-review').closest('a')!.getAttribute('href')).toBe(`/colectivo/propuestas?campaign=${CAMPAIGN.id}`);
@@ -74,7 +74,7 @@ describe('Resumen v2 (láminas 03, 05 y 35)', () => {
   });
 
   it('sin dato de identificación (null) o con cero pendientes, el ítem no aparece', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(summaryWith(CELLS));
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(summaryWith(CELLS));
     const { unmount } = show(null);
     await screen.findByTestId('pending-actions');
     expect(screen.queryByTestId('action-identification')).toBeNull();
@@ -85,7 +85,7 @@ describe('Resumen v2 (láminas 03, 05 y 35)', () => {
   });
 
   it('buscador y filtros en el navegador, con «Quitar filtros»; no vuelve a pedir el resumen', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(
       summaryWith([...CELLS, cell({ product_name: 'GLIFÓSATO fuerte', total_base: '9000', total_presentation: '9', contributors: 4 })]),
     );
     show();
@@ -107,11 +107,11 @@ describe('Resumen v2 (láminas 03, 05 y 35)', () => {
     expect(screen.getByText('Sin coincidencias')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }));
     expect(screen.getByTestId('cell-DECLARED_NEED-Urea-G')).toBeTruthy();
-    expect(collectiveService.summary).toHaveBeenCalledTimes(1);
+    expect(collectiveService.publishedSummary).toHaveBeenCalledTimes(1);
   });
 
   it('todo oculto (05 §4): lo explica con el umbral y el recuento de filas, sin cifras', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(
       summaryWith([cell({ product_name: 'A', status: 'SUPPRESSED_UNDER_THRESHOLD' }), cell({ product_name: 'B', status: 'SUPPRESSED_UNDER_THRESHOLD' })]),
     );
     show();
@@ -125,18 +125,18 @@ describe('Resumen v2 (láminas 03, 05 y 35)', () => {
     [429, 'El servidor está ocupado', /Su sesión sigue abierta/],
     [500, 'No se pudo cargar el resumen', /no respondió como se esperaba/],
   ])('error %s (05 §7 y §9): su propio estado con «Reintentar», sin datos residuales', async (status, title, text) => {
-    vi.mocked(collectiveService.summary).mockRejectedValueOnce(httpError(status)).mockResolvedValueOnce(summaryWith(CELLS));
+    vi.mocked(collectiveService.publishedSummary).mockRejectedValueOnce(httpError(status)).mockResolvedValueOnce(summaryWith(CELLS));
     show();
     expect(await screen.findByText(title)).toBeTruthy();
     expect(screen.getByText(text)).toBeTruthy();
     expect(screen.queryByTestId('coverage')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     await screen.findByTestId('coverage');
-    expect(collectiveService.summary).toHaveBeenCalledTimes(2);
+    expect(collectiveService.publishedSummary).toHaveBeenCalledTimes(2);
   });
 
   it('sin permiso (05 §8): ofrece «Cerrar sesión» y no muestra cifras', async () => {
-    vi.mocked(collectiveService.summary).mockRejectedValueOnce(httpError(403));
+    vi.mocked(collectiveService.publishedSummary).mockRejectedValueOnce(httpError(403));
     show();
     expect(await screen.findByText('Su rol no tiene acceso a esta información')).toBeTruthy();
     expect(within(screen.getByTestId('summary-error')).getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
@@ -144,13 +144,13 @@ describe('Resumen v2 (láminas 03, 05 y 35)', () => {
   });
 
   it('versión de las cifras (H-05): abierta en el primer paso; sellada en el último con su versión', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValueOnce(summaryWith(CELLS));
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValueOnce(summaryWith(CELLS));
     const { unmount } = show();
     const steps = await screen.findByTestId('version-steps');
     expect(within(steps).getByText('Abierta').closest('li')!.getAttribute('aria-current')).toBe('step');
     expect(await screen.findByText('Los resultados se fijan al cerrar la campaña.')).toBeTruthy();
     unmount();
-    vi.mocked(collectiveService.summary).mockResolvedValueOnce({ ...summaryWith(CELLS), seal: SEAL });
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValueOnce({ ...summaryWith(CELLS), seal: SEAL });
     show();
     const sealed = await screen.findByTestId('seal-banner');
     expect(within(sealed).getByRole('list').querySelector('[aria-current=step]')!.getAttribute('aria-current')).toBe('step');
@@ -158,8 +158,19 @@ describe('Resumen v2 (láminas 03, 05 y 35)', () => {
     expect(collectiveService.sealState).not.toHaveBeenCalled();
   });
 
+  it('al volver a la pestaña muestra el nuevo resumen divulgado sin recargar la página', async () => {
+    vi.mocked(collectiveService.publishedSummary)
+      .mockResolvedValueOnce(summaryWith(CELLS))
+      .mockResolvedValueOnce(summaryWith([cell({ product_name: 'Producto de la nueva ronda' })]));
+    show();
+    await screen.findByTestId('needs-section');
+    act(() => window.dispatchEvent(new Event('focus')));
+    expect(await screen.findByText('Producto de la nueva ronda')).toBeTruthy();
+    expect(collectiveService.publishedSummary).toHaveBeenCalledTimes(2);
+  });
+
   it('PLANIFICADA: no dibuja la línea de pasos; muestra el estado', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue({ ...summaryWith(CELLS), campaign: { campaign_ref: CAMPAIGN.id, name: CAMPAIGN.name, status: 'PLANIFICADA' } });
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue({ ...summaryWith(CELLS), campaign: { campaign_ref: CAMPAIGN.id, name: CAMPAIGN.name, status: 'PLANIFICADA' } });
     show();
     const version = await screen.findByTestId('version-tile');
     expect(within(version).queryByRole('list', { name: 'Versión de las cifras' })).toBeNull();

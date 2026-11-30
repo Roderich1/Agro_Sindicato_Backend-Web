@@ -90,6 +90,7 @@ function CallDetail({ id }: Readonly<{ id: string }>) {
           actions={callActions(call, vm.setDialog, { exporting, onExport: () => void handleExport() })}
         />
 
+        {vm.refreshFailed && <Notice kind="warn" compact>No se pudo actualizar la convocatoria. Se muestran los últimos datos disponibles.</Notice>}
         {vm.alert && (
           <Notice kind="warn">
             <span data-testid="call-alert">{vm.alert}</span>
@@ -167,7 +168,7 @@ function callActions(
           <HeroDangerButton onClick={() => openDialog({ kind: 'cancel' })}>Cancelar convocatoria…</HeroDangerButton>
           {call.status === 'DRAFT' && canManage && (
             <>
-              <Button variant="on-dark" onClick={() => openDialog({ kind: 'edit' })}>
+              <Button variant="on-dark" onClick={() => openDialog({ kind: 'edit', base: call })}>
                 Editar
               </Button>
               <Button variant="accent" onClick={() => openDialog({ kind: 'open' })}>

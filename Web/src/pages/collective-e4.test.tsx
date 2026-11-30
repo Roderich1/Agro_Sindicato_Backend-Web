@@ -13,7 +13,7 @@ import { CollectiveSummaryPage } from './collective-summary.page';
 import { CollectiveTrendsPage } from './collective-trends.page';
 
 vi.mock('../services/collective.service', () => ({
-  collectiveService: { summary: vi.fn(), sealState: vi.fn(), seal: vi.fn(), generateProposal: vi.fn(), trends: vi.fn() },
+  collectiveService: { publishedSummary: vi.fn(), sealState: vi.fn(), seal: vi.fn(), generateProposal: vi.fn(), trends: vi.fn() },
 }));
 vi.mock('../services/campaigns.service', () => ({ campaignsService: { list: vi.fn() } }));
 vi.mock('../lib/trends-xlsx', async (importOriginal) => {
@@ -101,7 +101,7 @@ describe('E4: Resumen colectivo sin umbral (F07-POL-02) y lo sellado con F07-POL
   });
 
   it('§4.1: una celda de 1 aportante y otra de 2 se publican; el cero es un cero; la interfaz presenta estados comprensibles', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(SUMMARY_POL_02);
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(SUMMARY_POL_02);
     showSummary();
     const one = await screen.findByTestId('cell-DECLARED_NEED-Producto sintético P1-ML');
     expect(one.querySelector('[data-figure]')!.textContent).toBe('12,5 L');
@@ -116,7 +116,7 @@ describe('E4: Resumen colectivo sin umbral (F07-POL-02) y lo sellado con F07-POL
   });
 
   it('§4.2: campaña sellada con F07-POL-01: conserva la ausencia histórica y su cifra publicada', async () => {
-    vi.mocked(collectiveService.summary).mockResolvedValue(SUMMARY_SEALED_POL_01);
+    vi.mocked(collectiveService.publishedSummary).mockResolvedValue(SUMMARY_SEALED_POL_01);
     showSummary();
     const p2 = await screen.findByTestId('cell-CONSUMPTION_TOTAL-Producto sintético P2-G');
     expect(p2.textContent).toContain('Sin datos disponibles.');

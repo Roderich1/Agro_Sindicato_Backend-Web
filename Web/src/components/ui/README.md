@@ -660,7 +660,6 @@ Las etiquetas, iconos, descripciones, grupos y subvistas salen de `lib/navigatio
 
 ### Insignia «Por identificar» y señal de refresco (H-02, U.5)
 
-- `contexts/identification-pending-provider.tsx` (montado en `App.tsx`) pide `identificationService.list('PENDING')` una vez por sesión de Directiva o Administración.
-- Si la llamada falla, no hay insignia (nunca «0»).
-- **La sesión C** llama a `notifyIdentificationChanged()` (de `contexts/identification-pending`) después de vincular, crear producto, posponer o corregir. El proveedor vuelve a pedir la lista con una sola llamada, sin sondeo.
-- **La sesión A** puede leer el mismo recuento con `useIdentificationPending()`. Devuelve `null` si no hay dato, y entonces no se muestra el ítem.
+- `IdentificationPendingProvider` guarda en memoria la última lista de la sesión institucional. El menú y «Por identificar» leen de esa misma respuesta.
+- Al entrar a «Por identificar», volver a la pestaña, recuperar la conexión o pasar un minuto en la vista visible, se consulta la lista. Los eventos cercanos y las lecturas en curso se deduplican.
+- Tras identificar, pedir información o corregir un vínculo, `notifyIdentificationChanged()` pide la lista actual. Si falla una lectura temporal, se conserva la lista con un aviso en la bandeja. Un cambio de cuenta, sindicato o rol descarta los datos anteriores.

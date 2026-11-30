@@ -240,7 +240,7 @@ describe('Compras conjuntas: lista (E2 §6)', () => {
     render();
     expect(screen.getByTestId('calls-loading')).toBeTruthy();
     const row = await screen.findByTestId('call-row-c-1');
-    expect(jointPurchaseCallsService.list).toHaveBeenCalledWith({ campaignId: CAMPAIGN.id, status: null });
+    expect(jointPurchaseCallsService.list).toHaveBeenCalledWith({ campaignId: CAMPAIGN.id, status: null }, expect.any(AbortSignal));
     expect(within(row).getByRole('link', { name: 'Herbicidas de la siembra' }).getAttribute('href')).toBe(
       `/colectivo/compras-conjuntas/c-1?campaign=${CAMPAIGN.id}`,
     );
@@ -269,6 +269,19 @@ describe('Compras conjuntas: lista (E2 §6)', () => {
   });
 
   // Rediseño v2 (B.1): los filtros y sus contadores se calculan en el navegador sobre la lista de la campaña (una sola llamada).
+  it('al volver a la pestaña actualiza el estado de una convocatoria y conserva el filtro', async () => {
+    vi.mocked(jointPurchaseCallsService.list)
+      .mockResolvedValueOnce([ROW, DRAFT_ROW])
+      .mockResolvedValueOnce([{ ...ROW, status: 'CLOSED', closed_at: ROW.deadline_at }, DRAFT_ROW]);
+    render();
+    const filters = await screen.findByTestId('call-status-filter');
+    fireEvent.click(within(filters).getByRole('button', { name: 'Abiertas 1' }));
+    act(() => window.dispatchEvent(new Event('focus')));
+    expect(await screen.findByTestId('calls-no-match')).toBeTruthy();
+    expect(within(filters).getByRole('button', { name: 'Abiertas 0' }).getAttribute('aria-pressed')).toBe('true');
+    expect(jointPurchaseCallsService.list).toHaveBeenCalledTimes(2);
+  });
+
   it('filtra por estado con contadores y, sin resultados, ofrece quitar el filtro', async () => {
     render();
     await screen.findByTestId('call-row-c-1');
@@ -279,7 +292,7 @@ describe('Compras conjuntas: lista (E2 §6)', () => {
     expect((await screen.findByTestId('calls-no-match')).textContent).toMatch(/«Cancelada»/);
     expect(screen.queryByTestId('call-row-c-1')).toBeNull();
     expect(jointPurchaseCallsService.list).toHaveBeenCalledTimes(1);
-    expect(jointPurchaseCallsService.list).toHaveBeenLastCalledWith({ campaignId: CAMPAIGN.id, status: null });
+    expect(jointPurchaseCallsService.list).toHaveBeenLastCalledWith({ campaignId: CAMPAIGN.id, status: null }, expect.any(AbortSignal));
     fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }));
     expect(await screen.findByTestId('call-row-c-1')).toBeTruthy();
   });

@@ -32,7 +32,7 @@ describe('IdentificationPendingProvider (insignia H-02)', () => {
     app('DIRECTIVA');
     await waitFor(() => expect(screen.getByTestId('pending').textContent).toBe('6'));
     expect(identificationService.list).toHaveBeenCalledTimes(1);
-    expect(identificationService.list).toHaveBeenCalledWith('PENDING');
+    expect(identificationService.list).toHaveBeenCalledWith('PENDING', expect.any(AbortSignal));
     vi.mocked(identificationService.list).mockResolvedValue([{ id: 'r0' }] as never);
     act(() => notifyIdentificationChanged());
     await waitFor(() => expect(screen.getByTestId('pending').textContent).toBe('1'));

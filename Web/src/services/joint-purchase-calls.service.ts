@@ -35,13 +35,14 @@ export interface JointPurchaseCallFilter {
  */
 export const jointPurchaseCallsService = {
   /** `{ contractVersion, calls }`; filtros `campaignId` y `status` (query). */
-  list: ({ campaignId, status }: JointPurchaseCallFilter = {}): Promise<JointPurchaseCallSummary[]> =>
+  list: ({ campaignId, status }: JointPurchaseCallFilter = {}, signal?: AbortSignal): Promise<JointPurchaseCallSummary[]> =>
     api
       .get<JointPurchaseCallList>(BASE, {
+        signal,
         params: { ...(campaignId ? { campaignId } : {}), ...(status ? { status } : {}) },
       })
       .then((r) => r.data.calls),
-  get: (id: string) => api.get<JointPurchaseCallDetail>(`${BASE}/${seg(id)}`).then((r) => r.data),
+  get: (id: string, signal?: AbortSignal) => api.get<JointPurchaseCallDetail>(`${BASE}/${seg(id)}`, { signal }).then((r) => r.data),
   closedProductHistory: (campaignId: string, productRefs: string[], excludeCallId?: string, signal?: AbortSignal) => {
     const params = new URLSearchParams({ campaignId });
     for (const ref of productRefs) params.append('productRefs', ref);
@@ -61,9 +62,9 @@ export const jointPurchaseCallsService = {
   close: (id: string) =>
     api.post<JointPurchaseCallClosing>(`${BASE}/${seg(id)}/close`, { confirmed: true }).then((r) => r.data),
   /** E4 §2: sólo la Administración habilitada; si no, 403 `PARTICIPANTS_FORBIDDEN`. */
-  participants: (id: string) =>
-    api.get<JointPurchaseCallParticipants>(`${BASE}/${seg(id)}/participants`).then((r) => r.data),
-  closing: (id: string) => api.get<JointPurchaseCallClosing>(`${BASE}/${seg(id)}/closing`).then((r) => r.data),
+  participants: (id: string, signal?: AbortSignal) =>
+    api.get<JointPurchaseCallParticipants>(`${BASE}/${seg(id)}/participants`, { signal }).then((r) => r.data),
+  closing: (id: string, signal?: AbortSignal) => api.get<JointPurchaseCallClosing>(`${BASE}/${seg(id)}/closing`, { signal }).then((r) => r.data),
   /** `{ contractVersion, users }`: DIRECTIVA o ADMINISTRADOR activos del tenant. */
   eligibleResponsibles: (): Promise<EligibleResponsible[]> =>
     api

@@ -43,7 +43,7 @@ const PROJECTION_TYPES: ProjectionType[] = ['CONSUMPTION_TOTAL', 'DECLARED_NEED'
 export async function downloadExcel(kind: ExcelKind, ref: string, historyScope?: HistoryScope): Promise<void> {
   switch (kind) {
     case 'summary': {
-      downloadSummaryXlsx({ summary: await collectiveService.summary(ref) });
+      downloadSummaryXlsx({ summary: await collectiveService.publishedSummary(ref) });
       return;
     }
     case 'proposal': {

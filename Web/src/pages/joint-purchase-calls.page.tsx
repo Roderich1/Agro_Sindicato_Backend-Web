@@ -1,9 +1,12 @@
 import axios from 'axios';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AppShell } from '../components/app-shell';
-import { buttonClassFor, CampaignPill, DataState, FilterChips, ICON, Icon, Notice, PageHeader, StatusChip, surfaceClass } from '../components/ui';
+import { Button, buttonClassFor, CampaignPill, DataState, FilterChips, ICON, Icon, Notice, PageHeader, StatusChip, surfaceClass } from '../components/ui';
 import { useSelectedCampaign } from '../hooks/use-selected-campaign';
+import { useAuth } from '../hooks/use-auth';
+import { useRefreshResource } from '../hooks/use-refresh-resource';
+import { useVisibleRefresh } from '../hooks/use-visible-refresh';
 import { CAMPAIGN_STATUS_TEXT } from '../lib/collective-text';
 import {
   CALL_STATUS_CHIP,
@@ -47,10 +50,9 @@ const CAMPAIGN_ACCEPTS_DRAFTS = new Set(['PLANIFICADA', 'ABIERTA']);
  */
 export function JointPurchaseCallsPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { campaigns, selected, select, error: campaignsError, refresh: refreshCampaigns } = useSelectedCampaign();
   const [filter, setFilter] = useState<Filter>('ALL');
-  const [calls, setCalls] = useState<JointPurchaseCallSummary[] | null>(null);
-  const [problem, setProblem] = useState<{ message: string; forbidden: boolean } | null>(null);
   const [creating, setCreating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
@@ -58,31 +60,16 @@ export function JointPurchaseCallsPage() {
   const preparing = params.get('nueva') === '1';
   const preparedCampaign = prepared ? (campaigns.find((item) => item.id === prepared.campaignId) ?? null) : null;
   const [prepareProblem, setPrepareProblem] = useState<string | null>(null);
-  const keyRef = useRef(selected);
-  useEffect(() => {
-    keyRef.current = selected;
-  }, [selected]);
-
-  const load = useCallback(async (campaignId: string) => {
-    setCalls(null);
-    setProblem(null);
-    try {
-      // Una sola lectura de la campaña: los filtros y contadores salen de ella (sin filtro de estado en el servidor).
-      const list = await jointPurchaseCallsService.list({ campaignId, status: null });
-      if (keyRef.current === campaignId) setCalls(list);
-    } catch (err) {
-      if (keyRef.current !== campaignId) return;
-      setProblem({
-        message: callError(err, 'No fue posible cargar las convocatorias.'),
-        forbidden: axios.isAxiosError(err) && err.response?.status === 403,
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!selected) return;
-    void Promise.resolve().then(() => load(selected));
-  }, [selected, load]);
+  const read = useCallback((signal: AbortSignal) =>
+    jointPurchaseCallsService.list({ campaignId: selected, status: null }, signal), [selected]);
+  const key = selected && JSON.stringify([user?.id, user?.tenantId, user?.role, selected]);
+  const { data: calls, error, refresh } = useRefreshResource(key, read);
+  const load = useCallback(() => void refresh(), [refresh]);
+  useVisibleRefresh(load, Boolean(selected));
+  const problem = error && !calls ? {
+    message: callError(error, 'No fue posible cargar las convocatorias.'),
+    forbidden: axios.isAxiosError(error) && error.response?.status === 403,
+  } : null;
 
   /** Quita los parámetros de «Preparar convocatoria»; la lista queda en la campaña elegida (`keep`). */
   const clearPrepared = useCallback(
@@ -126,7 +113,7 @@ export function JointPurchaseCallsPage() {
   }, [invalidPrepare, clearPrepared]);
 
   const campaign = campaigns.find((item) => item.id === selected) ?? null;
-  const retry = selected ? () => void load(selected) : undefined;
+  const retry = selected ? load : undefined;
   const canCreate = Boolean(selected && campaign && CAMPAIGN_ACCEPTS_DRAFTS.has(campaign.status));
 
   const counts = useMemo(() => {
@@ -160,15 +147,19 @@ export function JointPurchaseCallsPage() {
           }
           subtitle="Los agricultores piden desde su aplicación. Pedir no es comprar ni genera deuda."
           primaryAction={{ label: 'Nueva convocatoria', onClick: () => setCreating(true), disabled: !canCreate }}
-          actions={
-            selected && campaign && !canCreate ? (
-              <p className="w-full text-sm text-on-ink-muted lg:w-auto lg:text-ink-muted" data-testid="calls-create-note">
-                La campaña está {(CAMPAIGN_STATUS_TEXT[campaign.status] ?? campaign.status).toLowerCase()}: no admite convocatorias nuevas.
-              </p>
-            ) : undefined
-          }
+          actions={selected ? (
+            <>
+              <Button variant="secondary" onClick={load}>Actualizar</Button>
+              {campaign && !canCreate && (
+                <p className="w-full text-sm text-on-ink-muted lg:w-auto lg:text-ink-muted" data-testid="calls-create-note">
+                  La campaña está {(CAMPAIGN_STATUS_TEXT[campaign.status] ?? campaign.status).toLowerCase()}: no admite convocatorias nuevas.
+                </p>
+              )}
+            </>
+          ) : undefined}
         />
 
+        {Boolean(error) && calls && <Notice kind="warn" compact>No se pudieron actualizar las convocatorias. Se muestran los últimos datos disponibles.</Notice>}
         {message && <Notice kind="ok">{message}</Notice>}
         {prepareProblem && (
           <Notice kind="warn">
@@ -259,7 +250,7 @@ export function JointPurchaseCallsPage() {
             else {
               setMessage(text);
               clearPrepared(preparedCampaign.id);
-              void load(preparedCampaign.id);
+              if (selected === preparedCampaign.id) void refresh(true);
             }
           }}
         />
@@ -274,7 +265,7 @@ export function JointPurchaseCallsPage() {
             if (id) navigate(`${jointPurchaseCallPath(id)}?campaign=${encodeURIComponent(selected)}`, { state: { message: text } });
             else {
               setMessage(text);
-              void load(selected);
+              void refresh(true);
             }
           }}
         />

@@ -287,10 +287,26 @@ describe('Compras conjuntas: detalle (E2 §6)', () => {
     vi.mocked(jointPurchaseCallsService.collaborators).mockResolvedValue(NO_COLLABORATORS);
   });
 
+  it('conserva el nombre en edición si otra sesión modifica el borrador y bloquea guardar', async () => {
+    vi.mocked(jointPurchaseCallsService.get).mockResolvedValue(DRAFT);
+    render();
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    const input = within(dialog()).getByLabelText('Nombre') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Mi borrador sin guardar' } });
+    vi.mocked(jointPurchaseCallsService.get).mockResolvedValue({
+      ...DRAFT, name: 'Edición de otra sesión', updated_at: '2026-11-12T18:00:00Z',
+    });
+    act(() => window.dispatchEvent(new Event('focus')));
+    expect(await within(dialog()).findByText(/La convocatoria cambió mientras la editaba/)).toBeTruthy();
+    expect(input.value).toBe('Mi borrador sin guardar');
+    expect((within(dialog()).getByRole('button', { name: 'Guardar cambios' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(jointPurchaseCallsService.update).not.toHaveBeenCalled();
+  });
+
   it('borrador: estado, datos, productos con su referencia, historial y acciones Editar, Abrir y Cancelar', async () => {
     render();
     expect((await screen.findByTestId('call-status')).textContent).toBe('Borrador');
-    expect(jointPurchaseCallsService.get).toHaveBeenCalledWith('c-1');
+    expect(jointPurchaseCallsService.get).toHaveBeenCalledWith('c-1', expect.any(AbortSignal));
     // Rediseño v2 (lámina 10): los datos clave van en la cabecera; en un borrador, «Los agricultores: Aún no la ven».
     const facts = screen.getByTestId('call-key-facts');
     expect(facts.textContent).not.toMatch(/Responsable sintética/);
@@ -440,7 +456,7 @@ describe('Compras conjuntas: detalle (E2 §6)', () => {
     vi.mocked(jointPurchaseCallsService.participants).mockRejectedValue(axiosError(403, { errorCode: 'PARTICIPANTS_FORBIDDEN' }));
     render();
     expect((await screen.findByTestId('participants-revoked')).textContent).toBe(PARTICIPANTS_REVOKED_TEXT);
-    expect(jointPurchaseCallsService.participants).toHaveBeenCalledWith('c-1');
+    expect(jointPurchaseCallsService.participants).toHaveBeenCalledWith('c-1', expect.any(AbortSignal));
     expect(screen.queryByText('Agricultora sintética')).toBeNull();
     expect(screen.queryAllByTestId('participant-row')).toHaveLength(0);
   });
@@ -850,15 +866,11 @@ describe('Compras conjuntas: gestión por rol y consentimiento', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     expect(jointPurchaseCallsService.get).toHaveBeenCalledTimes(1);
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(jointPurchaseCallsService.get).toHaveBeenCalledTimes(1);
     visibility.mockReturnValue('visible');
     vi.mocked(jointPurchaseCallsService.get).mockResolvedValue(OPEN_ROLE_LOST);
-    act(() => {
-      vi.advanceTimersByTime(59_000);
-    });
-    expect(jointPurchaseCallsService.get).toHaveBeenCalledTimes(1);
-    act(() => {
-      vi.advanceTimersByTime(1_000);
-    });
+    act(() => document.dispatchEvent(new Event('visibilitychange')));
     expect((await screen.findByTestId('participants-revoked')).textContent).toBe(PARTICIPANTS_REVOKED_TEXT);
     expect(jointPurchaseCallsService.get).toHaveBeenCalledTimes(2);
     expectNoIdentifiedData();
@@ -908,7 +920,7 @@ describe('Compras conjuntas: gestión por rol y consentimiento', () => {
       </>,
       { path: '/colectivo/compras-conjuntas/c-1', routePath: '/colectivo/compras-conjuntas/:id' },
     );
-    await waitFor(() => expect(jointPurchaseCallsService.get).toHaveBeenCalledWith('c-1'));
+    await waitFor(() => expect(jointPurchaseCallsService.get).toHaveBeenCalledWith('c-1', expect.any(AbortSignal)));
     fireEvent.click(screen.getByRole('link', { name: 'Ir a otra' }));
     expect((await screen.findAllByText('Otra convocatoria')).length).toBeGreaterThan(0);
     await act(async () => {

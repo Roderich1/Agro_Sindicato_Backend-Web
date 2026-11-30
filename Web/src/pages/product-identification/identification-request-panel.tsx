@@ -14,11 +14,18 @@ import { LinkPanel } from './identification-link-panel';
 import { CreatePanel, DeferPanel } from './identification-secondary-panels';
 
 /** Panel de una solicitud pendiente (láminas 23 y 47). */
-export function RequestPanel({ request, onDone }: { request: IdentificationRequest; onDone: (text: string) => void }) {
+export function RequestPanel({ request, onDone, attended, onDismiss }: {
+  request: IdentificationRequest;
+  onDone: (text: string) => void;
+  attended: boolean;
+  onDismiss: () => void;
+}) {
   const [choice, setChoice] = useState<Choice>('link');
   const [target, setTarget] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
-  const [showPhoto, setShowPhoto] = useState(false);
+  const [shownPhoto, setShownPhoto] = useState<string | null>(null);
+  const photoKey = request.photo.state === 'STORED' ? `${request.photo.sha256}:${request.photo.stored_at}` : null;
+  const openPhoto = () => setShownPhoto(photoKey);
   const [candidates, setCandidates] = useState<IdentificationCandidate[] | null>(null);
   const [candidatesError, setCandidatesError] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<CatalogEntry[] | null>(null);
@@ -45,8 +52,9 @@ export function RequestPanel({ request, onDone }: { request: IdentificationReque
   }, []);
 
   useEffect(() => {
+    if (attended) return;
     void Promise.resolve().then(() => Promise.all([loadCandidates(), loadCatalog()]));
-  }, [loadCandidates, loadCatalog, request.updated_at]);
+  }, [loadCandidates, loadCatalog, request.updated_at, attended]);
 
   const switchChoice = (next: Choice) => {
     setChoice(next);
@@ -82,53 +90,63 @@ export function RequestPanel({ request, onDone }: { request: IdentificationReque
             ]}
           />
         </div>
-        <PhotoFrame request={request} onOpen={() => setShowPhoto(true)} />
+        {!attended && <PhotoFrame request={request} onOpen={openPhoto} />}
         {request.pending_note && !hasCurrentClarificationResponse(request) && <PendingNote note={request.pending_note} />}
-        <Clarifications request={request} onOpenPhoto={() => setShowPhoto(true)} />
+        <Clarifications request={request} onOpenPhoto={!attended && photoKey ? openPhoto : undefined} />
         <History requestId={request.id} />
       </div>
 
       <div className="min-w-0 space-y-5 border-t border-line pt-5 xl:border-l xl:border-t-0 xl:pl-7 xl:pt-0">
-        <div className="lg:[&_fieldset>div]:grid lg:[&_fieldset>div]:grid-cols-3">
-          <RadioCards legend={<span className="font-display text-xl font-bold">¿Qué es este producto?</span>} name={`choice-${request.id}`} options={CHOICES} value={choice} onChange={switchChoice} />
-        </div>
-
-        {actionError && <Notice kind="error">{actionError}</Notice>}
-
-        {choice === 'link' && (
-          <LinkPanel
-            request={request}
-            candidates={candidates}
-            candidatesError={candidatesError}
-            onRetryCandidates={() => void loadCandidates()}
-            catalog={sameDimension}
-            catalogLoaded={catalog !== null}
-            catalogError={catalogError}
-            onRetryCatalog={() => void loadCatalog()}
-            target={target}
-            targetName={targetName}
-            onTarget={setTarget}
-            onError={setActionError}
-            onDone={onDone}
-          />
+        {attended && (
+          <Notice kind="info">
+            Esta solicitud ya fue atendida. Puede revisar su borrador antes de cerrarlo.
+            <Button variant="secondary" onClick={onDismiss}>Cerrar revisión</Button>
+          </Notice>
         )}
-        {choice === 'create' && (
-          <CreatePanel
-            request={request}
-            catalog={catalog ?? []}
-            onUseExisting={(entry) => {
-              switchChoice('link');
-              setTarget(entry.product_ref);
-            }}
-            onNameTaken={(name) => void nameTaken(name)}
-            onError={setActionError}
-            onDone={onDone}
-          />
-        )}
-        {choice === 'defer' && <DeferPanel request={request} onError={setActionError} onDone={onDone} />}
+        <fieldset disabled={attended} className="min-w-0 space-y-5">
+          <div className="lg:[&_fieldset>div]:grid lg:[&_fieldset>div]:grid-cols-3">
+            <RadioCards legend={<span className="font-display text-xl font-bold">¿Qué es este producto?</span>} name={`choice-${request.id}`} options={CHOICES} value={choice} onChange={switchChoice} />
+          </div>
+
+          {actionError && <Notice kind="error">{actionError}</Notice>}
+
+          {choice === 'link' && (
+            <LinkPanel
+              request={request}
+              candidates={candidates}
+              candidatesError={candidatesError}
+              onRetryCandidates={() => void loadCandidates()}
+              catalog={sameDimension}
+              catalogLoaded={catalog !== null}
+              catalogError={catalogError}
+              onRetryCatalog={() => void loadCatalog()}
+              target={target}
+              targetName={targetName}
+              onTarget={setTarget}
+              onError={setActionError}
+              onDone={onDone}
+            />
+          )}
+          {choice === 'create' && (
+            <CreatePanel
+              request={request}
+              catalog={catalog ?? []}
+              onUseExisting={(entry) => {
+                switchChoice('link');
+                setTarget(entry.product_ref);
+              }}
+              onNameTaken={(name) => void nameTaken(name)}
+              onError={setActionError}
+              onDone={onDone}
+            />
+          )}
+          {choice === 'defer' && <DeferPanel request={request} onError={setActionError} onDone={onDone} />}
+        </fieldset>
       </div>
 
-      {showPhoto && <PhotoDialog request={request} onClose={() => setShowPhoto(false)} />}
+      {!attended && photoKey && shownPhoto === photoKey && (
+        <PhotoDialog key={photoKey} request={request} onClose={() => setShownPhoto(null)} />
+      )}
     </div>
   );
 }

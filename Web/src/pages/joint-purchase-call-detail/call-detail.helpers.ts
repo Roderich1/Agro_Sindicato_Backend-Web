@@ -10,15 +10,12 @@ import type {
 } from '../../types/joint-purchase-calls';
 
 export type DialogState =
-  | { kind: 'edit' | 'open' | 'close' | 'cancel' | 'grant' | 'substitute' }
+  | { kind: 'edit'; base: JointPurchaseCallDetail }
+  | { kind: 'open' | 'close' | 'cancel' | 'grant' | 'substitute' }
   | { kind: 'revoke'; user: JointPurchaseCallUserRef; grant: JointPurchaseCallGrant; self: boolean }
   | { kind: 'review'; user: JointPurchaseCallUserRef; grant: JointPurchaseCallGrant; decision: 'CONFIRM' | 'RETIRE' };
 
 export const MAX_REASON = 280;
-/** E4 §6.4: mientras se muestran participantes, el acceso se vuelve a comprobar cada 60 s. */
-export const PARTICIPANTS_RECHECK_MS = 60_000;
-/** Recuperar el foco dispara `focus` y `visibilitychange` a la vez: una sola comprobación. */
-export const FOCUS_RECHECK_GAP_MS = 2_000;
 /** E4 §2: el único permiso operativo que se concede, retira o revisa. */
 export const MANAGE: JointPurchaseCallGrant = 'MANAGE';
 

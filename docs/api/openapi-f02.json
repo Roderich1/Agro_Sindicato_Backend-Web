@@ -6625,6 +6625,314 @@
         ]
       }
     },
+    "/api/v1/collective/campaigns/{campaignId}/summary/published": {
+      "get": {
+        "operationId": "CollectiveController_getPublished",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "contractVersion",
+                    "campaign",
+                    "seal",
+                    "disclosure",
+                    "coverage",
+                    "cells"
+                  ],
+                  "properties": {
+                    "contractVersion": {
+                      "type": "integer",
+                      "enum": [
+                        1
+                      ]
+                    },
+                    "campaign": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "campaign_ref",
+                        "name",
+                        "status"
+                      ],
+                      "properties": {
+                        "campaign_ref": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "seal": {
+                      "type": "object",
+                      "nullable": true,
+                      "additionalProperties": false,
+                      "required": [
+                        "seal_ref",
+                        "version",
+                        "sealed_at",
+                        "accepted_until",
+                        "sealed_by",
+                        "policy",
+                        "threshold"
+                      ],
+                      "properties": {
+                        "seal_ref": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "enum": [
+                            1
+                          ],
+                          "description": "Este bloque no crea versiones posteriores"
+                        },
+                        "policy": {
+                          "type": "string",
+                          "enum": [
+                            "F07-POL-01",
+                            "F07-POL-02"
+                          ],
+                          "description": "E4 §3.4: política con la que se selló (lo sellado no cambia al activar otra)"
+                        },
+                        "threshold": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "E4 §3.4: umbral con el que se selló (3 con F07-POL-01; null con F07-POL-02)"
+                        },
+                        "sealed_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Hora del servidor del sellado"
+                        },
+                        "accepted_until": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Instante de la decisión sellada; cada cifra vale por su data_as_of. No prueba que los teléfonos publicaran todo"
+                        },
+                        "sealed_by": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "user_ref",
+                            "name",
+                            "role"
+                          ],
+                          "properties": {
+                            "user_ref": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "DIRECTIVA",
+                                "ADMINISTRADOR"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "disclosure": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "mode",
+                        "policy",
+                        "approved",
+                        "threshold"
+                      ],
+                      "description": "En una campaña sellada, la política y el umbral con que se selló (iguales a seal.policy y seal.threshold)",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "APPROVED",
+                            "POLICY_PENDING",
+                            "PROVISIONAL_SYNTHETIC"
+                          ]
+                        },
+                        "policy": {
+                          "type": "string",
+                          "enum": [
+                            "F07-POL-01",
+                            "F07-POL-02"
+                          ],
+                          "description": "F07-POL-02 es la regla institucional vigente y publica desde un aporte autorizado. F07-POL-01 identifica resultados históricos que conservan su regla original"
+                        },
+                        "approved": {
+                          "type": "boolean"
+                        },
+                        "threshold": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "3 con F07-POL-01; null con F07-POL-02 (sin umbral) y con POLICY_PENDING"
+                        }
+                      }
+                    },
+                    "coverage": {
+                      "type": "object",
+                      "nullable": true,
+                      "additionalProperties": false,
+                      "required": [
+                        "linked_members",
+                        "members_with_contribution",
+                        "suppressed_cells"
+                      ],
+                      "properties": {
+                        "linked_members": {
+                          "type": "integer"
+                        },
+                        "members_with_contribution": {
+                          "type": "integer",
+                          "description": "Members inside a published figure (F10-SEC-02): contributors of suppressed cells are not counted."
+                        },
+                        "suppressed_cells": {
+                          "type": "boolean",
+                          "description": "Some row has no figure; no count is given."
+                        }
+                      }
+                    },
+                    "cells": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "projection_type",
+                          "product_ref",
+                          "product_name",
+                          "base_unit",
+                          "presentation_unit",
+                          "status",
+                          "total_base",
+                          "total_presentation",
+                          "contributors",
+                          "data_as_of",
+                          "released_at",
+                          "pending_changes"
+                        ],
+                        "properties": {
+                          "projection_type": {
+                            "type": "string",
+                            "enum": [
+                              "CONSUMPTION_TOTAL",
+                              "DECLARED_NEED"
+                            ]
+                          },
+                          "product_ref": {
+                            "type": "string",
+                            "description": "Producto canónico vigente"
+                          },
+                          "product_name": {
+                            "type": "string"
+                          },
+                          "base_unit": {
+                            "type": "string",
+                            "enum": [
+                              "ML",
+                              "G"
+                            ]
+                          },
+                          "presentation_unit": {
+                            "type": "string",
+                            "enum": [
+                              "L",
+                              "KG"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "DISCLOSED",
+                              "SUPPRESSED_UNDER_THRESHOLD",
+                              "SUPPRESSED_REVISION",
+                              "OVERFLOW",
+                              "WITHDRAWN_AFTER_SEAL"
+                            ],
+                            "description": "WITHDRAWN_AFTER_SEAL: sólo en una versión sellada; el aportante retiró su aporte después del sellado. SUPPRESSED_UNDER_THRESHOLD: estado histórico de F07-POL-01 (lo sellado con esa política); F07-POL-02 nunca lo produce"
+                          },
+                          "total_base": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Entero exacto en unidad base; null si no se divulga"
+                          },
+                          "total_presentation": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "L/KG exactos; null si no se divulga"
+                          },
+                          "contributors": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "Members distintos; null si no se divulga"
+                          },
+                          "data_as_of": {
+                            "type": "string",
+                            "nullable": true,
+                            "format": "date-time",
+                            "description": "Última aceptación central incluida"
+                          },
+                          "released_at": {
+                            "type": "string",
+                            "nullable": true,
+                            "format": "date-time"
+                          },
+                          "pending_changes": {
+                            "type": "boolean",
+                            "description": "La cifra mostrada es la anterior y hay cambios que todavía no se publican (F07-POL-01); con F07-POL-02 sólo es false"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin credencial vigente"
+          },
+          "403": {
+            "description": "Rol distinto de DIRECTIVA o ADMINISTRADOR"
+          },
+          "404": {
+            "description": "Campaña inexistente o de otro tenant (indistinguibles)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lee el resumen divulgado sin publicar ni retirar cifras",
+        "tags": [
+          "collective"
+        ]
+      }
+    },
     "/api/v1/collective/campaigns/{campaignId}/proposals": {
       "post": {
         "operationId": "JointPurchaseProposalsController_generate",

@@ -129,6 +129,7 @@ process.stdout.write("F05 Sync v1 OpenAPI contract assertions passed.\n");
 const f06 = JSON.parse(readFileSync(resolve(__dirname, "../../docs/api/openapi-f06-collective.json"), "utf8"));
 const f06Required = [
   ["/api/v1/collective/campaigns/{campaignId}/summary", "get", "200", "401", "403", "404"],
+  ["/api/v1/collective/campaigns/{campaignId}/summary/published", "get", "200", "401", "403", "404"],
   ["/api/v1/collective/product-associations", "get", "200", "401", "403"],
   ["/api/v1/collective/product-associations", "post", "200", "401", "403", "404", "409", "422"],
   ["/api/v1/collective/product-associations/{productId}/close", "post", "200", "401", "403", "404", "422"],
@@ -163,6 +164,8 @@ for (const [path, method, ...statuses] of f06Required) {
   for (const status of statuses) assert.ok(operation.responses[status], `Missing ${status} on ${path}`);
 }
 const summary = f06.paths["/api/v1/collective/campaigns/{campaignId}/summary"].get.responses["200"].content["application/json"].schema;
+const publishedSummary = f06.paths["/api/v1/collective/campaigns/{campaignId}/summary/published"].get.responses["200"].content["application/json"].schema;
+assert.deepEqual(publishedSummary, summary);
 assert.equal(summary.additionalProperties, false);
 assert.deepEqual(summary.required, ["contractVersion", "campaign", "seal", "disclosure", "coverage", "cells"]);
 assert.equal(summary.properties.disclosure.properties.approved.type, "boolean");

@@ -81,6 +81,11 @@ export class CollectiveSummaryUseCase {
     return (await this.decide(tenantId, campaignId)).summary;
   }
 
+  /** Safe to refresh from the browser: returns only figures backed by a release. */
+  async published(tenantId: string, campaignId: string): Promise<CollectiveSummary> {
+    return (await this.decide(tenantId, campaignId, undefined, { persist: false, publishedOnly: true })).summary;
+  }
+
   /** The seal of a campaign, if any. Read-only. */
   async sealRef(db: Tx | PrismaService, tenantId: string, campaignId: string): Promise<SealRef | null> {
     return findLatestSealRef(db, tenantId, campaignId);
@@ -149,7 +154,7 @@ export class CollectiveSummaryUseCase {
       tx,
       tenantId,
       header.campaign.campaign_ref,
-      options.persist,
+      options,
     );
     return { summary: { ...header, seal: null, ...rest }, releaseOf, population };
   }
@@ -180,7 +185,7 @@ export class CollectiveSummaryUseCase {
     tx: Tx,
     tenantId: string,
     campaignId: string,
-    persist: boolean,
+    options: DecideOptions,
   ): Promise<
     Pick<CollectiveSummary, "disclosure" | "coverage" | "cells"> &
       Required<Pick<DecidedSummary, "releaseOf" | "population">>
@@ -223,15 +228,18 @@ export class CollectiveSummaryUseCase {
       });
     }
     const names = await fetchProductNames(tx, output.map((entry) => entry.key.canonicalProductId));
-    const { result, releaseOf } = await this.materializeCells(tx, tenantId, campaignId, policy, now, persist, output, names, roundMap);
+    const { result, releaseOf } = await this.materializeCells(tx, tenantId, campaignId, policy, now, options, output, names, roundMap);
+    const published = options.publishedOnly ? output.filter(({ decision }) => decision.kind !== "RELEASE") : output;
     sortCells(result);
     const linked = await fetchLinkedMembers(tx, tenantId);
     return {
       disclosure: { mode: this.config.mode, policy, approved: this.config.mode === "APPROVED", threshold: thresholdOf(policy) },
       coverage: {
         linked_members: linked.size,
-        members_with_contribution: publishedMembers(output).size,
-        suppressed_cells: output.some(({ decision }) => decision.kind !== "RELEASE" && decision.kind !== "SHOW_PRIOR"),
+        members_with_contribution: publishedMembers(published).size,
+        suppressed_cells: options.publishedOnly
+          ? result.some(({ status }) => status !== "DISCLOSED")
+          : output.some(({ decision }) => decision.kind !== "RELEASE" && decision.kind !== "SHOW_PRIOR"),
       },
       cells: result,
       releaseOf,
@@ -240,7 +248,7 @@ export class CollectiveSummaryUseCase {
         published: new Map(
           (["DECLARED_NEED", "CONSUMPTION_TOTAL"] as const).map((type) => [
             type,
-            publishedMembers(output.filter(({ key }) => key.projectionType === type)),
+            publishedMembers(published.filter(({ key }) => key.projectionType === type)),
           ]),
         ),
       },
@@ -253,7 +261,7 @@ export class CollectiveSummaryUseCase {
     campaignId: string,
     policy: CollectiveSummary["disclosure"]["policy"],
     now: Date,
-    persist: boolean,
+    { persist, publishedOnly }: DecideOptions,
     output: { key: CellKey; decision: CellDecision; cell: Cell | null; prior: PriorRelease | null }[],
     names: Map<string, string>,
     roundMap: ReadonlyMap<string, number>,
@@ -279,7 +287,7 @@ export class CollectiveSummaryUseCase {
         case "RELEASE": {
           if (!persist) {
             releaseOf.set(cellId(key), `${PENDING_RELEASE_PREFIX}${cellId(key)}`);
-            result.push({ ...base, status: "DISCLOSED", ...HIDDEN });
+            result.push({ ...base, status: publishedOnly ? "SUPPRESSED_REVISION" : "DISCLOSED", ...HIDDEN });
             break;
           }
           const released = await tx.collectiveRelease.create({

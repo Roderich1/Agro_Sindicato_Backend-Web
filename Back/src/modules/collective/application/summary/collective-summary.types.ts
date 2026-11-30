@@ -103,6 +103,8 @@ export interface DecideOptions {
    * published is not computed and `releaseOf` holds `pending:<cellId>`.
    */
   persist: boolean;
+  /** Public serving: do not count or expose a release that has not been persisted. */
+  publishedOnly?: boolean;
 }
 
 /** Marks, in a read-only decision, a figure that would be published now. */

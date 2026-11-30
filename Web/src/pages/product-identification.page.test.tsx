@@ -3,7 +3,8 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { collectiveService } from '../services/collective.service';
 import { identificationService } from '../services/identification.service';
-import { IDENTIFICATION_CHANGED_EVENT } from '../contexts/identification-pending';
+import { IdentificationPendingProvider } from '../contexts/identification-pending-provider';
+import { IDENTIFICATION_CHANGED_EVENT, useIdentificationPending } from '../contexts/identification-pending';
 import { renderAt } from '../test/render';
 import type { CatalogEntry } from '../types/collective';
 import type { IdentificationCandidate, IdentificationEvent, IdentificationRequest } from '../types/identification';
@@ -136,7 +137,7 @@ describe('Productos por identificar (E1 §6)', () => {
     expect(await screen.findByTestId('identification-loading')).toBeTruthy();
     await act(async () => resolve([REQ_A, REQ_B]));
     const a = await card('r-a');
-    expect(identificationService.list).toHaveBeenCalledWith('PENDING');
+    expect(identificationService.list).toHaveBeenCalledWith('PENDING', expect.any(AbortSignal));
     expect(a.textContent).toContain('Glifosato 480 del Sur');
     expect(a.textContent).toMatch(/Litros · .* · con foto/);
     // La primera solicitud queda elegida: su panel muestra los datos y la foto (sin pedirla todavía).
@@ -181,6 +182,46 @@ describe('Productos por identificar (E1 §6)', () => {
     await waitFor(() => expect(within(panel()).getByText(/Indique la marca/)).toBeTruthy());
     expect(within(await card('r-b')).getByText('Falta información')).toBeTruthy();
     expect(within(panel()).getByText('Nombre: boro')).toBeTruthy();
+  });
+
+  it('al recuperar conexión actualiza el contador y la respuesta desde la misma lista sin perder la nota', async () => {
+    function PendingCount() {
+      return <output aria-label="Contador de pendientes">{useIdentificationPending()}</output>;
+    }
+    const note = REQ_B.pending_note!;
+    const answered: IdentificationRequest = {
+      ...REQ_B, updated_at: at(21), clarification_responses: [{
+        note_at: note.at, note: note.text, local_name: REQ_B.local_name, active_ingredient: null,
+        received_at: at(21), included_photo: false, photo_available: false,
+      }],
+    };
+    vi.mocked(identificationService.list).mockResolvedValueOnce([REQ_A, REQ_B]).mockResolvedValueOnce([answered]);
+    renderAt(<IdentificationPendingProvider><PendingCount /><ProductIdentificationView /></IdentificationPendingProvider>);
+    await openAction('r-b', 'Dejar pendiente…');
+    const draft = within(panel()).getByRole('textbox', { name: 'Nota' }) as HTMLTextAreaElement;
+    fireEvent.change(draft, { target: { value: 'Nota que sigo escribiendo' } });
+    expect(screen.getByLabelText('Contador de pendientes').textContent).toBe('2');
+    expect(identificationService.list).toHaveBeenCalledTimes(1);
+
+    act(() => window.dispatchEvent(new Event('online')));
+    expect(await within(await card('r-b')).findByText('Información nueva para revisar')).toBeTruthy();
+    expect(screen.getByLabelText('Contador de pendientes').textContent).toBe('1');
+    expect(identificationService.list).toHaveBeenCalledTimes(2);
+    expect(draft.value).toBe('Nota que sigo escribiendo');
+    expect(identificationService.defer).not.toHaveBeenCalled();
+  });
+
+  it('si otra sesión atendió la solicitud abierta, conserva la nota y bloquea el envío', async () => {
+    render();
+    await openAction('r-b', 'Dejar pendiente…');
+    const draft = within(panel()).getByRole('textbox', { name: 'Nota' }) as HTMLTextAreaElement;
+    fireEvent.change(draft, { target: { value: 'Nota que todavía estoy revisando' } });
+    vi.mocked(identificationService.list).mockResolvedValueOnce([REQ_A]);
+    act(() => window.dispatchEvent(new Event('focus')));
+    expect(await screen.findByText(/Esta solicitud ya fue atendida/)).toBeTruthy();
+    expect(draft.value).toBe('Nota que todavía estoy revisando');
+    expect(draft.matches(':disabled')).toBe(true);
+    expect(identificationService.defer).not.toHaveBeenCalled();
   });
 
   it('vacío: lo dice sin paneles vacíos', async () => {
@@ -236,6 +277,22 @@ describe('Productos por identificar (E1 §6)', () => {
       fireEvent.click(within(dialog()).getAllByRole('button', { name: 'Cerrar' })[0]!);
       expect(screen.queryByRole('dialog')).toBeNull();
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:foto-sintetica');
+    });
+
+    it('la actualización cierra y revoca una foto retirada mientras se estaba viendo', async () => {
+      vi.mocked(identificationService.photoBlob).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
+      render();
+      await card('r-a');
+      fireEvent.click(within(panel()).getByRole('button', { name: 'Ver la foto' }));
+      await screen.findByAltText('Foto de la etiqueta reportada');
+
+      vi.mocked(identificationService.list).mockResolvedValueOnce([
+        { ...REQ_A, updated_at: at(21), photo: { state: 'REMOVED', sha256: null, consent_version: 'FOTO-1' } }, REQ_B,
+      ]);
+      act(() => window.dispatchEvent(new Event('focus')));
+      await waitFor(() => expect(screen.queryByAltText('Foto de la etiqueta reportada')).toBeNull());
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:foto-sintetica');
+      expect(identificationService.photoBlob).toHaveBeenCalledTimes(1);
     });
 
     it('un 404 se explica en el diálogo, sin imagen', async () => {
@@ -415,10 +472,10 @@ describe('Productos por identificar (E1 §6)', () => {
     window.addEventListener(IDENTIFICATION_CHANGED_EVENT, changed);
     render();
     await card('r-a');
-    expect(identificationService.list).not.toHaveBeenCalledWith('LINKED');
+    expect(identificationService.list).not.toHaveBeenCalledWith('LINKED', expect.any(AbortSignal));
     fireEvent.click(within(screen.getByRole('group', { name: 'Lista' })).getByRole('button', { name: /^Ya identificados/ }));
     const row = await screen.findByTestId('identified-r-c');
-    expect(identificationService.list).toHaveBeenCalledWith('LINKED');
+    expect(identificationService.list).toHaveBeenCalledWith('LINKED', expect.any(AbortSignal));
     expect(row.textContent).toContain('«Manco 80»');
     expect(row.textContent).toContain('Identificado como Mancozeb 80 WP');
     expect(row.textContent).toContain('Producto colectivo creado');

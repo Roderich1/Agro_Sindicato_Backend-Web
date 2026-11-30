@@ -66,7 +66,7 @@ describe('Catálogo y equivalencias (contenedor)', () => {
     const query = new URLSearchParams(screen.getByTestId('location').textContent!);
     expect(query.get('vista')).toBe('identificacion');
     expect(query.get('campaign')).toBe(CAMPAIGN.id);
-    expect(identificationService.list).toHaveBeenCalledWith('PENDING');
+    expect(identificationService.list).toHaveBeenCalledWith('PENDING', expect.any(AbortSignal));
     for (const write of [identificationService.link, identificationService.createProduct, identificationService.defer, collectiveService.associate]) {
       expect(write).not.toHaveBeenCalled();
     }
