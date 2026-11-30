@@ -1,7 +1,10 @@
 import axios from 'axios';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, DataState, FilterChips, Notice, PageHeader, SearchInput, SegmentedControl, surfaceClass } from '../components/ui';
-import { notifyIdentificationChanged } from '../contexts/identification-pending';
+import { isCollectiveRole } from '../lib/navigation';
+import { notifyIdentificationChanged, useIdentificationInbox } from '../contexts/identification-pending';
+import { useRefreshResource } from '../hooks/use-refresh-resource';
+import { useVisibleRefresh } from '../hooks/use-visible-refresh';
 import { useAuth } from '../hooks/use-auth';
 import { collectiveError } from '../lib/collective-text';
 import { normalizeName } from '../lib/product-text';
@@ -62,66 +65,63 @@ function matchesRequest(request: IdentificationRequest, query: string, filter: I
  * - Tras cada decisión se avisa al armazón (`notifyIdentificationChanged`, U.5)
  *   para que la insignia «Por identificar» vuelva a contar.
  */
-export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLevel?: 1 | 2; nav?: ReactNode }) {
+const readPending = (signal: AbortSignal) => identificationService.list('PENDING', signal);
+const readLinked = (signal: AbortSignal) => identificationService.list('LINKED', signal);
+
+type ViewProps = { headingLevel?: 1 | 2; nav?: ReactNode };
+
+export function ProductIdentificationView(props: ViewProps) {
   const { user } = useAuth();
-  const [requests, setRequests] = useState<IdentificationRequest[] | null>(null);
-  const [error, setError] = useState<{ message: string; forbidden: boolean } | null>(null);
+  const scope = JSON.stringify([user?.id, user?.tenantId, user?.role]);
+  return <IdentificationView key={scope} scope={scope} {...props} />;
+}
+
+function IdentificationView({ headingLevel = 1, nav, scope }: ViewProps & { scope: string }) {
+  const { user } = useAuth();
   const [message, setMessage] = useState<string | null>(null);
   const [tab, setTab] = useState<ListTab>('pendientes');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<IdentificationFilter>('ALL');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<IdentificationRequest | null>(null);
   const [correcting, setCorrecting] = useState<IdentificationRequest | null>(null);
-  const [linked, setLinked] = useState<IdentificationRequest[] | null>(null);
-  const [linkedError, setLinkedError] = useState<string | null>(null);
-  const linkedRequested = useRef(false);
+  const [linkedRequested, setLinkedRequested] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
+  const shared = useIdentificationInbox();
+  const allowed = isCollectiveRole(user?.role);
+  const local = useRefreshResource(shared || !allowed ? null : scope, readPending);
+  const { data: requests, error: pendingError, refresh } = shared ?? local;
+  const { data: linked, error: linkedError, refresh: refreshLinked } = useRefreshResource(
+    linkedRequested ? scope : null,
+    readLinked,
+  );
+  const error = pendingError && !requests ? {
+    message: collectiveError(pendingError, 'No fue posible cargar los productos por identificar.'),
+    forbidden: axios.isAxiosError(pendingError) && pendingError.response?.status === 403,
+  } : null;
 
-  const load = useCallback(async () => {
-    try {
-      const list = await identificationService.list('PENDING');
-      setRequests(list);
-      setError(null);
-      return list;
-    } catch (err) {
-      setError({
-        message: collectiveError(err, 'No fue posible cargar los productos por identificar.'),
-        forbidden: axios.isAxiosError(err) && err.response?.status === 403,
-      });
-      return null;
-    }
-  }, []);
-
-  const loadLinked = useCallback(async () => {
-    linkedRequested.current = true;
-    try {
-      setLinked(await identificationService.list('LINKED'));
-      setLinkedError(null);
-    } catch (err) {
-      setLinkedError(collectiveError(err, 'No fue posible cargar los productos identificados.'));
-    }
-  }, []);
-
+  const refreshVisible = useCallback(() => {
+    void refresh();
+    if (tab === 'identificados') void refreshLinked();
+  }, [refresh, refreshLinked, tab]);
+  useVisibleRefresh(refreshVisible, allowed);
+  const usesSharedInbox = Boolean(shared);
   useEffect(() => {
-    void Promise.resolve().then(load);
-  }, [load]);
+    if (usesSharedInbox) void Promise.resolve().then(() => refresh());
+  }, [usesSharedInbox, refresh]);
 
   const openTab = (next: ListTab) => {
     setTab(next);
     setMessage(null);
-    if (next === 'identificados' && filter === 'RESPONSE') setFilter('ALL');
-    if (next === 'identificados' && !linkedRequested.current) void loadLinked();
+    if (next === 'identificados') {
+      setLinkedRequested(true);
+      if (filter === 'RESPONSE') setFilter('ALL');
+    }
   };
 
   const clearFilters = () => {
     setQuery('');
     setFilter('ALL');
-  };
-
-  const retry = () => {
-    setError(null);
-    setRequests(null);
-    void load();
+    setSelection(null);
   };
 
   /** Elegir una solicitud lleva el foco a su panel (en teléfono, el panel está debajo de la lista). */
@@ -136,8 +136,8 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
     });
   };
 
-  const select = (id: string) => {
-    setSelectedId(id);
+  const select = (request: IdentificationRequest) => {
+    setSelection(request);
     setMessage(null);
     focusPanel();
   };
@@ -152,15 +152,21 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
     setMessage(text);
     setCorrecting(null);
     notifyIdentificationChanged();
-    const list = await load();
-    if (list && selectedId && !list.some((request) => request.id === selectedId)) setSelectedId(null);
-    if (linkedRequested.current) await loadLinked();
+    const list = await refresh(!shared);
+    if (list && selection && !list.some((request) => request.id === selection.id)) setSelection(null);
+    if (linkedRequested) await refreshLinked(true);
   };
 
   const pending = requests ?? [];
   const visiblePending = pending.filter((request) => matchesRequest(request, query, filter));
   const visibleLinked = (linked ?? []).filter((request) => matchesRequest(request, query, filter === 'RESPONSE' ? 'ALL' : filter));
-  const selected = visiblePending.find((request) => request.id === selectedId) ?? visiblePending[0] ?? null;
+  const attended = Boolean(selection && requests && !pending.some((request) => request.id === selection.id));
+  const selected = attended ? selection : visiblePending.find((request) => request.id === selection?.id) ?? visiblePending[0] ?? null;
+  useEffect(() => {
+    if (!selection && selected) {
+      void Promise.resolve().then(() => setSelection((previous) => previous ?? selected));
+    }
+  }, [selection, selected]);
   const showFilters = tab === 'pendientes' ? pending.length > 0 : (linked?.length ?? 0) > 0;
 
   return (
@@ -175,6 +181,7 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
         subtitle="Productos reportados desde el teléfono que aún no están en el catálogo. El agricultor confirma el vínculo en su aplicación antes de que cambie su inventario."
       />
       {nav}
+      {Boolean(pendingError) && requests && <Notice kind="warn" compact>No se pudo actualizar la lista. Se muestran los últimos datos disponibles.</Notice>}
       {message && <Notice kind="ok">{message}</Notice>}
       {error && (
         <div className={surfaceClass}>
@@ -182,7 +189,7 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
             compact
             state={error.forbidden ? 'forbidden' : 'error'}
             description={error.message}
-            onRetry={error.forbidden ? undefined : retry}
+            onRetry={error.forbidden ? undefined : refreshVisible}
             testId="identification-error"
           />
         </div>
@@ -207,7 +214,7 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
                 { value: 'identificados', label: linked ? `Ya identificados (${linked.length})` : 'Ya identificados' },
               ]}
             />
-            {tab === 'pendientes' && <Button variant="secondary" onClick={() => void load()}>Actualizar</Button>}
+            <Button variant="secondary" onClick={refreshVisible}>Actualizar</Button>
           </div>
 
           {showFilters && (
@@ -217,14 +224,17 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
                 label="Buscar solicitud"
                 placeholder="Buscar por nombre o ingrediente…"
                 value={query}
-                onChange={setQuery}
+                onChange={(value) => {
+                  setQuery(value);
+                  setSelection(null);
+                }}
                 autoComplete="off"
                 enterKeyHint="search"
                 inputMode="search"
                 fieldClassName="w-full min-w-0 sm:w-72"
               />
               {tab === 'pendientes' ? (
-                <FilterChips label="Filtrar pendientes" testId="identification-unit-filter" options={PENDING_FILTERS} value={filter} onChange={setFilter} />
+                <FilterChips label="Filtrar pendientes" testId="identification-unit-filter" options={PENDING_FILTERS} value={filter} onChange={(value) => { setFilter(value); setSelection(null); }} />
               ) : (
                 <FilterChips
                   label="Filtrar identificados"
@@ -238,11 +248,11 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
           )}
 
           {tab === 'pendientes' ? (
-            requests.length === 0 ? (
+            requests.length === 0 && !attended ? (
               <div className={surfaceClass}>
                 <DataState state="empty" compact title="Nada pendiente" description="No hay productos por identificar." testId="identification-empty" />
               </div>
-            ) : visiblePending.length === 0 ? (
+            ) : visiblePending.length === 0 && !attended ? (
               <div className={surfaceClass}>
                 <DataState
                   state="no-match"
@@ -256,7 +266,7 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
                 <div className={`${surfaceClass} min-w-0 p-2`}>
                   <ul className="flex gap-2 overflow-x-auto pb-0.5" aria-label="Solicitudes pendientes">
                     {visiblePending.map((request) => (
-                      <PendingItem key={request.id} request={request} selected={selected?.id === request.id} onSelect={() => select(request.id)} />
+                      <PendingItem key={request.id} request={request} selected={selected?.id === request.id} onSelect={() => select(request)} />
                     ))}
                   </ul>
                 </div>
@@ -268,7 +278,7 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
                     className={`${surfaceClass} min-w-0 scroll-mt-4 px-5 py-6 focus:outline-none focus-visible:outline-2 sm:px-8`}
                     data-testid="identification-panel"
                   >
-                    <RequestPanel key={selected.id} request={selected} onDone={(text) => void done(text)} />
+                    <RequestPanel key={selected.id} request={selected} attended={attended} onDismiss={() => setSelection(null)} onDone={(text) => void done(text)} />
                   </section>
                 )}
               </div>
@@ -277,7 +287,7 @@ export function ProductIdentificationView({ headingLevel = 1, nav }: { headingLe
             <div className={`grid items-start gap-5 ${correcting ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : 'grid-cols-1'}`}>
               <div className={`${surfaceClass} min-w-0 overflow-hidden`} data-testid="identified">
                 {linkedError ? (
-                  <DataState compact state="error" description={linkedError} onRetry={() => void loadLinked()} />
+                  <DataState compact state="error" description={collectiveError(linkedError, 'No fue posible cargar los productos identificados.')} onRetry={() => void refreshLinked()} />
                 ) : !linked ? (
                   <DataState compact state="loading" />
                 ) : linked.length === 0 ? (

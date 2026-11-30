@@ -61,7 +61,8 @@ export function CallDetailDialogs({
         <JointPurchaseCallForm
           campaignId={call.campaign.campaign_ref}
           campaignName={call.campaign.name}
-          call={call}
+          call={dialog.base}
+          blocked={call.status !== 'DRAFT' || !call.can_manage || call.updated_at !== dialog.base.updated_at}
           onClose={onClose}
           onSaved={({ text }) => void onDone(text)}
           onManageForbidden={() => void onLostPermission('MANAGE_FORBIDDEN')}

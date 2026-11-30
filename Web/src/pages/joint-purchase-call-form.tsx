@@ -20,10 +20,12 @@ export function JointPurchaseCallForm({
   onSaved,
   onManageForbidden,
   preset,
+  blocked = false,
 }: {
   campaignId: string;
   campaignName: string;
   call?: JointPurchaseCallDetail;
+  blocked?: boolean;
   onClose: () => void;
   onSaved: (saved: { id: string | null; text: string }) => void;
   onManageForbidden?: () => void;
@@ -45,7 +47,7 @@ export function JointPurchaseCallForm({
             <Button variant="secondary" onClick={onClose} disabled={form.busy}>
               Cancelar
             </Button>
-            <Button onClick={() => void form.submit()} busy={form.busy}>
+            <Button onClick={() => void form.submit()} disabled={blocked} busy={form.busy}>
               {form.editing ? 'Guardar cambios' : 'Crear borrador'}
             </Button>
           </>
@@ -55,6 +57,7 @@ export function JointPurchaseCallForm({
         <p className="text-base text-ink-muted">
           Campaña: <strong className="font-semibold text-ink">{campaignName}</strong>
         </p>
+        {blocked && <Notice kind="warn">La convocatoria cambió mientras la editaba. Puede revisar sus cambios antes de cerrar el formulario.</Notice>}
         {form.serverError && <Notice kind="error">{form.serverError}</Notice>}
         {form.prepared && (
           <Notice kind="info" compact>

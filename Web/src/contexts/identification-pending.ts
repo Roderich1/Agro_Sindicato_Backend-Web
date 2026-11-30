@@ -1,17 +1,19 @@
 import { createContext, useContext } from 'react';
+import type { IdentificationRequest } from '../types/identification';
 
-/**
- * Insignia «Por identificar» del menú (H-02, U.5 del inventario v2).
- *
- * - El recuento es el largo de `identificationService.list('PENDING')`, pedido
- *   por `IdentificationPendingProvider` al iniciar la sesión institucional y
- *   cada vez que alguien llama `notifyIdentificationChanged()`. Sin sondeo.
- * - `null` = sin dato (cargando, error, otro rol o sin proveedor): no hay
- *   insignia. Un error nunca se muestra como «0».
- */
+/** Bandeja institucional compartida con la insignia «Por identificar». */
 export interface IdentificationPendingValue {
-  /** Solicitudes pendientes según la última respuesta del servidor; `null` si no hay dato. */
+  /** Número de solicitudes pendientes de la última respuesta válida. */
   pending: number | null;
+  inbox?: {
+    data: IdentificationRequest[] | null;
+    error: unknown;
+    refresh: (replace?: boolean) => Promise<IdentificationRequest[] | null>;
+  };
+}
+
+export function useIdentificationInbox() {
+  return useContext(IdentificationPendingContext).inbox;
 }
 
 export const IdentificationPendingContext = createContext<IdentificationPendingValue>({ pending: null });

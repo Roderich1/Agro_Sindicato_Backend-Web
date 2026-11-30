@@ -33,9 +33,9 @@ function unwrap<T>(data: unknown, key: string): T[] {
  * Web nunca usa una URL de la API en un `<img>`.
  */
 export const identificationService = {
-  list: (status: IdentificationStatusFilter = 'PENDING') =>
+  list: (status: IdentificationStatusFilter = 'PENDING', signal?: AbortSignal) =>
     api
-      .get<IdentificationRequestList | IdentificationRequest[]>(BASE, { params: { status } })
+      .get<IdentificationRequestList | IdentificationRequest[]>(BASE, { params: { status }, signal })
       .then((r) => unwrap<IdentificationRequest>(r.data, 'requests')),
   candidates: (id: string) =>
     api.get<unknown>(`${BASE}/${seg(id)}/candidates`).then((r) => unwrap<IdentificationCandidate>(r.data, 'candidates')),

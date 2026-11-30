@@ -217,7 +217,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <CampaignProvider>
-          {/* Insignia «Por identificar» del menú (H-02): una consulta por sesión institucional y otra por aviso. */}
+          {/* La bandeja y la insignia «Por identificar» comparten la lectura institucional. */}
           <IdentificationPendingProvider>
             <Suspense fallback={null}>
               <AppRoutes />
