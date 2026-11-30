@@ -1,4 +1,4 @@
-import { RowLink } from '../../components/c/bits';
+import { RowLink } from '../../components/collective/record-details';
 import { Avatar, Chip } from '../../components/ui';
 import { ROLE_LABELS, type AdminUser } from '../../types/users';
 import { ROLE_TONE } from './user.constants';

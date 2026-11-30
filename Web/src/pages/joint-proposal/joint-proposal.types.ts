@@ -1,4 +1,4 @@
-import { COLLECTIVE_PATHS } from '../../lib/navigation';
+import { COLLECTIVE_PATHS } from '../../app/navigation';
 import { FAILURE_TEXT, STOP_TEXT } from '../../lib/estimation-text';
 import type { Proposal, ProposalLine } from '../../types/collective';
 import type { FailureCode, Run, StopCode } from '../../types/estimation';

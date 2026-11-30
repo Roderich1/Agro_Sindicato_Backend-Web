@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { NeedsBars } from '../../components/needs-bars';
+import { NeedsBars } from './needs-bars';
 import {
   AttentionList,
   buttonClassFor,
@@ -15,7 +15,7 @@ import {
   type DataStateKind,
 } from '../../components/ui';
 import { fmtDateTime } from '../../lib/collective-text';
-import { CAMPAIGNS_PATH, COLLECTIVE_PATHS } from '../../lib/navigation';
+import { CAMPAIGNS_PATH, COLLECTIVE_PATHS } from '../../app/navigation';
 import { normalizeName } from '../../lib/product-text';
 import type { CollectiveSummary, SealRef, SummaryCell } from '../../types/collective';
 import { COUNT, FILTERS, plural, STEPS, type NeedsFilter } from './summary-helpers';

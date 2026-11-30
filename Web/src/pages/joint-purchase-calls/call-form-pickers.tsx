@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { DataState, FilterChips, ICON, Icon, Notice, SearchInput, Select } from '../../components/ui';
 import { collectiveError, fmtDateTime } from '../../lib/collective-text';
-import { MAX_CALL_PRODUCTS, referenceText } from '../../lib/joint-purchase-call-text';
+import { MAX_CALL_PRODUCTS, referenceText } from './joint-purchase-call-text';
 import { normalizeName } from '../../lib/product-text';
 import { presentationUnit } from '../../lib/quantity';
 import { collectiveService } from '../../services/collective.service';

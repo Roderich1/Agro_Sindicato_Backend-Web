@@ -1,5 +1,5 @@
 /**
- * Lector de los libros `.xlsx` que produce `lib/xlsx-writer.ts`, para las
+ * Lector de los libros `.xlsx` que produce `lib/exports/xlsx-writer.ts`, para las
  * pruebas: descomprime el ZIP (método 0) y lee las celdas del XML como las
  * leería Excel (tipo, estilo y valor). Sólo para datos sintéticos.
  */

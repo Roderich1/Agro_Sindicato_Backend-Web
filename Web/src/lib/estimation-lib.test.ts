@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders } from 'axios';
 import { describe, expect, it } from 'vitest';
 import { readXlsx, rowOf } from '../test/xlsx-read';
-import { buildEstimationXlsx } from './estimation-xlsx';
+import { buildEstimationXlsx } from './exports/estimation-xlsx';
 import { clearsInstitutionalData, estimationError, formatAlpha, newRequestId } from './estimation-text';
 import { decimalToPresentation, formatBaseValue, formatDecimalQuantity } from './quantity';
 import type { InstitutionalResults } from '../types/estimation';

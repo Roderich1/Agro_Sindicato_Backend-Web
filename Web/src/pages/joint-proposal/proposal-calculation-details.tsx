@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
-import { Figure } from '../../components/estimation-figure';
+import { Figure } from '../estimation/estimation-figure';
 import { surfaceClass } from '../../components/ui';
 import { collectiveError, fmtDateTime } from '../../lib/collective-text';
-import { ACTION_TEXT, MODE_TEXT } from '../../lib/estimation-link-text';
+import { ACTION_TEXT, MODE_TEXT } from './estimation-link-text';
 import { formatAlpha, JOB_STATUS_TEXT, RESULT_STATUS_TEXT } from '../../lib/estimation-text';
 import { fmtCalendarDate } from '../../lib/format';
 import { estimationService } from '../../services/estimation.service';

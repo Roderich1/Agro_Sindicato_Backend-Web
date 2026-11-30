@@ -1,4 +1,4 @@
-import { api } from '../lib/axios';
+import { api } from './http/axios';
 import type { AuditLog, ListAuditLogsQuery } from '../types/audit-logs';
 
 export const auditLogsService = {

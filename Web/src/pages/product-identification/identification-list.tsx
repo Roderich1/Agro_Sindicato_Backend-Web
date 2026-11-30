@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { UnitBadge } from '../../components/c/bits';
+import { UnitBadge } from '../../components/collective/record-details';
 import { Button, Chip, Collapsible, DataState, Dialog, Icon, ICON, Notice } from '../../components/ui';
 import { fmtDateTime } from '../../lib/collective-text';
-import { EVENT_LABEL, identificationError, photoError } from '../../lib/identification-text';
+import { EVENT_LABEL, identificationError, photoError } from './identification-text';
 import { identificationService } from '../../services/identification.service';
 import type { IdentificationEvent, IdentificationRequest } from '../../types/identification';
 import { fmtShort, hasCurrentClarificationResponse, unitTitle } from './identification.constants';

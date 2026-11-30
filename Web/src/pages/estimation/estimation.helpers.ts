@@ -1,7 +1,7 @@
 import type { DataStateKind } from '../../components/ui';
 import type { EstimationError } from '../../lib/estimation-text';
 import { groupDecimal, toPresentation } from '../../lib/quantity';
-import type { SaveOutcome } from '../../lib/estimation-copy';
+import type { SaveOutcome } from '../../lib/persistence/estimation-copy';
 import type {
   InstitutionalResult,
   InstitutionalResults,

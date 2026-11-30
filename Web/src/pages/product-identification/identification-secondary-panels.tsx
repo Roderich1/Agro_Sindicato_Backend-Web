@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Facts } from '../../components/c/bits';
+import { Facts } from '../../components/collective/record-details';
 import { Button, Checkbox, DataState, Icon, ICON, Notice, Select, Textarea, TextInput } from '../../components/ui';
 import { collectiveError } from '../../lib/collective-text';
-import { identificationError, identificationErrorCode } from '../../lib/identification-text';
+import { identificationError, identificationErrorCode } from './identification-text';
 import { normalizeName } from '../../lib/product-text';
 import { collectiveService } from '../../services/collective.service';
 import { identificationService } from '../../services/identification.service';

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { callError, callErrorCode, callProductsLimitMessage, fromLocalInput, MAX_CALL_PRODUCTS, toLocalInput } from '../../lib/joint-purchase-call-text';
+import { callError, callErrorCode, callProductsLimitMessage, fromLocalInput, MAX_CALL_PRODUCTS, toLocalInput } from './joint-purchase-call-text';
 import { jointPurchaseCallsService } from '../../services/joint-purchase-calls.service';
 import type { Proposal } from '../../types/collective';
 import type { JointPurchaseCallDetail } from '../../types/joint-purchase-calls';

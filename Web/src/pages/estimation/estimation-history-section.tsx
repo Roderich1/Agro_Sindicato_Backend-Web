@@ -1,4 +1,4 @@
-import { Figure, ValidityBadge } from '../../components/estimation-figure';
+import { Figure, ValidityBadge } from './estimation-figure';
 import { Button, DataState, ICON, Icon, SectionHeader } from '../../components/ui';
 import { fmtDateTime } from '../../lib/collective-text';
 import { FAILURE_TEXT, formatAlpha, REASON_TEXT, RESULT_STATUS_TEXT } from '../../lib/estimation-text';

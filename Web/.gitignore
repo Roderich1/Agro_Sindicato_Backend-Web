@@ -17,6 +17,7 @@ pnpm-debug.log*
 dist/
 dist-ssr/
 coverage/
+!src/pages/coverage/
 *.tsbuildinfo
 
 # Environment

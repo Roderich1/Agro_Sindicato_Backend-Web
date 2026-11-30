@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { AppShell } from '../../../components/app-shell';
+import { AppShell } from '../../../app/shell/app-shell';
 import { DataState } from '../../../components/ui';
 import { PROTO_PATH } from './variants';
 
