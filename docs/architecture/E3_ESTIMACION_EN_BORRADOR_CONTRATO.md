@@ -168,7 +168,7 @@ Ninguna ruta de E3 escribe en necesidades (Sync v1), líneas o huella del borrad
 
 ## 10. Resoluciones de la implementación (2026-11-11)
 
-Implementado en `f673f95` y trasladado en `8bf84f9` a un módulo propio (Back: `src/modules/proposal-estimation/{domain/proposal-link.ts, application/proposal-estimation-link.use-case.ts, api/rest/proposal-estimation-link.*}`; migración `20261111233000_e3_proposal_estimation_link`). Vive fuera de `estimation/` porque F12 garantiza que ese módulo sólo escribe tablas de estimación y no expone PUT, PATCH ni DELETE (`insert-only.spec.ts`); E3 sólo usa `EstimationJobsUseCase` y `EstimationReadsUseCase`, que `EstimationModule` exporta y `2a25386`, `2eb3ef7`, `3b2099b` (Web: `src/pages/joint-proposal.page.tsx`, `src/lib/estimation-link-text.ts`, `src/types/estimation-link.ts`). Pendientes de la aceptación de Roderich junto con el resto.
+Implementado en `f673f95` y trasladado en `8bf84f9` a un módulo propio (Back: `src/modules/proposal-estimation/{domain/proposal-link.ts, application/proposal-estimation-link.use-case.ts, api/rest/proposal-estimation-link.*}`; migración `20261111233000_e3_proposal_estimation_link`). Vive fuera de `estimation/` porque F12 garantiza que ese módulo sólo escribe tablas de estimación y no expone PUT, PATCH ni DELETE (`insert-only.spec.ts`); E3 sólo usa `EstimationJobsUseCase` y `EstimationReadsUseCase`, que `EstimationModule` exporta y `2a25386`, `2eb3ef7`, `3b2099b` (Web: `src/pages/joint-proposal/joint-proposal.page.tsx`, `src/pages/joint-proposal/estimation-link-text.ts`, `src/types/estimation-link.ts`). Pendientes de la aceptación de Roderich junto con el resto.
 
 | ID | Tema | Resolución |
 |---|---|---|

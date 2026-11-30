@@ -6,12 +6,12 @@
  */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ExportButtons } from '../../../components/export-buttons';
+import { ExportButtons } from '../../../components/collective/export-buttons';
 import { Button, buttonClass, CampaignSelector, Collapsible, DataState, DataTable, Notice, PageHeader, SegmentedControl, StatusChip, surfaceClass } from '../../../components/ui';
 import { ICON } from '../../../components/ui/icon-paths';
 import { Icon } from '../../../components/ui/icons';
 import { fmtDateTime } from '../../../lib/collective-text';
-import { COLLECTIVE_PATHS } from '../../../lib/navigation';
+import { COLLECTIVE_PATHS } from '../../../app/navigation';
 import type { Campaign } from '../../../types/campaigns';
 import type { CollectiveSummary } from '../../../types/collective';
 import {

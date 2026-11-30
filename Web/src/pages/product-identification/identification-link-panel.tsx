@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Button, Checkbox, Chip, DataState, SearchInput, Select, Textarea } from '../../components/ui';
-import { identificationError, MATCHED_ON_LABEL, SIMILARITY_LABEL } from '../../lib/identification-text';
+import { identificationError, MATCHED_ON_LABEL, SIMILARITY_LABEL } from './identification-text';
 import { normalizeName } from '../../lib/product-text';
 import { identificationService } from '../../services/identification.service';
 import type { CatalogEntry } from '../../types/collective';

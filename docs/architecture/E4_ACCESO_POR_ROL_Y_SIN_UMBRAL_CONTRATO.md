@@ -86,13 +86,13 @@ Convenciones:
   - Estimación: `estimation-worker.ts:356` (graba `threshold`) y `estimation-reads.use-case.ts:434` (`contributorCount >= PROVISIONAL_THRESHOLD`).
   - Convocatorias: `CALL_TOTALS_THRESHOLD` (`visibility.ts:4`, `:32-51`), servido como `totals_threshold` (`institutional-calls.use-case.ts:973`, `:1135`).
 - La base guarda el umbral: `CollectiveSeal.threshold` y `EstimationRun.threshold`, ambos `INTEGER NOT NULL` con `CHECK ("threshold" > 0)` (`BE:Back/prisma/migrations/20261023100000_f07_collective_seal/migration.sql:72`; `BE:Back/prisma/migrations/20261101233651_f12_est_01_estimation/migration.sql:369`).
-- En la Web, el umbral aparece en textos y exportaciones: `BE:Web/src/lib/collective-text.ts:13-18`, `BE:Web/src/components/needs-bars.tsx:89-98`, `BE:Web/src/lib/collective-summary-xlsx.ts:124`, `BE:Web/src/lib/trends-xlsx.ts:78-79`, `BE:Web/src/lib/xlsx-common.ts:24`, `BE:Web/src/lib/joint-purchase-call-text.ts:227-256` y `BE:Web/src/pages/collective-summary.page.tsx:345`, `:366-368`.
+- En la Web, el umbral aparece en textos y exportaciones: `BE:Web/src/lib/collective-text.ts:13-18`, `BE:Web/src/pages/collective-summary/needs-bars.tsx:89-98`, `BE:Web/src/lib/exports/collective-summary-xlsx.ts:124`, `BE:Web/src/lib/exports/trends-xlsx.ts:78-79`, `BE:Web/src/lib/exports/xlsx-common.ts:24`, `BE:Web/src/pages/joint-purchase-calls/joint-purchase-call-text.ts:227-256` y `BE:Web/src/pages/collective-summary/collective-summary.page.tsx:345`, `:366-368`.
 - **Mobile no tiene ningún texto de K ni de umbral.** La búsqueda de «umbral», «threshold» y «anónim» en `MOB:lib` sólo encuentra usos ajenos, como `inventory_screen.dart:223` (diseño) y `lib/voice`.
 
 ### 1.4 Exportaciones
 
 - Excel es la única exportación (`BE:docs/architecture/WEB_EXCEL_UNICO_2026-11-12.md:1-20`). Las rutas CSV del servidor se retiraron (E2 §11.9, `E2_…:461-463`).
-- **No existe exportación de convocatorias.** Sólo se exportan el resumen, las tendencias, la estimación y el borrador de propuesta (`WEB_EXCEL_UNICO…:12-17`). `BE:Web/src/lib/joint-purchase-xlsx.ts` es el Excel del **borrador**, no de la convocatoria (`:334-347`).
+- **No existe exportación de convocatorias.** Sólo se exportan el resumen, las tendencias, la estimación y el borrador de propuesta (`WEB_EXCEL_UNICO…:12-17`). `BE:Web/src/lib/exports/joint-purchase-xlsx.ts` es el Excel del **borrador**, no de la convocatoria (`:334-347`).
 
 ---
 
@@ -322,7 +322,7 @@ No reabre, no cambia plazo, cantidades ni consolidado, y no crea compras, deudas
 ### 6.4 Revalidación en cada consulta
 
 - El rol y la habilitación se leen de la base en cada petición: `JwtStrategy.validate` → `CurrentAuthContextResolver.resolve` (`BE:Back/src/modules/iam/infrastructure/auth/jwt.strategy.ts:19-20`). Además, `isEligibleAdministrator` dentro de la misma lectura o transacción que sirve el detalle.
-- Un cambio de rol o una deshabilitación cortan el acceso desde la petición siguiente. La Web conserva la comprobación periódica y al recuperar el foco (`BE:Web/src/pages/joint-purchase-call-detail.page.tsx:268-285`) y borra de memoria lo mostrado ante `403`.
+- Un cambio de rol o una deshabilitación cortan el acceso desde la petición siguiente. La Web conserva la comprobación periódica y al recuperar el foco (`BE:Web/src/pages/joint-purchase-calls/detail/joint-purchase-call-detail.page.tsx:268-285`) y borra de memoria lo mostrado ante `403`.
 
 ### 6.5 Sin fugas de identidad para la Directiva
 

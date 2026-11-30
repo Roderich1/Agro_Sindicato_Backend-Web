@@ -35,7 +35,7 @@ export default defineConfig({
         // de la estimación sin conexión se vea con DM Sans y Bricolage. Son archivos estáticos, no datos.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,ttf}'],
         // F12-EST-07-WEB (#180): ninguna respuesta del API pasa por el service worker ni
-        // se cachea; la única copia institucional es la de IndexedDB (lib/estimation-copy).
+        // se cachea; la única copia institucional es la de IndexedDB (lib/persistence/estimation-copy).
         navigateFallbackDenylist: [/^\/api(?:\/|$)/],
       },
     }),

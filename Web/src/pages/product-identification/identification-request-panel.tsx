@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Facts, Overline } from '../../components/c/bits';
+import { Facts, Overline } from '../../components/collective/record-details';
 import { Button, Icon, ICON, Notice, RadioCards } from '../../components/ui';
 import { collectiveError, fmtDateTime } from '../../lib/collective-text';
-import { identificationError, PRODUCT_NAME_TAKEN_TEXT } from '../../lib/identification-text';
+import { identificationError, PRODUCT_NAME_TAKEN_TEXT } from './identification-text';
 import { normalizeName } from '../../lib/product-text';
 import { collectiveService } from '../../services/collective.service';
 import { identificationService } from '../../services/identification.service';

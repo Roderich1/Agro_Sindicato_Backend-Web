@@ -4,7 +4,7 @@
  * usan `collective-summary.fixtures.test.tsx`, `seal-panel.test.tsx` y las pruebas del borrador) con el quitado de
  * tipos de Node y escribe `fixtures_v.json`. Lo único derivado es: filtrar listas de un fixture (todo oculto, sin
  * campaña activa), copiar una campaña de fixture con el id de la campaña del fixture del borrador, y la lista de
- * productos, copiada literalmente de `pages/products.page.test.tsx` (`CATALOG`, con «Retirado sintético» inactivo).
+ * productos, copiada literalmente de `pages/products/products.page.test.tsx` (`CATALOG`, con «Retirado sintético» inactivo).
  *   node tool/web_rediseno_v2/fixtures_v.mjs
  */
 import { registerHooks } from 'node:module';
@@ -49,7 +49,7 @@ const linkStates = {
   }),
 };
 
-// pages/products.page.test.tsx: la función `product()` y `CATALOG` (dos activos y «Retirado sintético» inactivo), campo por campo.
+// pages/products/products.page.test.tsx: la función `product()` y `CATALOG` (dos activos y «Retirado sintético» inactivo), campo por campo.
 // La Web pide todos los productos en una sola llamada (`GET /inventory/products`) y separa los inactivos en el navegador.
 const product = (name, overrides = {}) => ({
   id: `id-${name}`, tenantId: 't-1', name, commercialName: null, activeIngredient: null, category: null,
@@ -74,7 +74,7 @@ const scenarios = {
 };
 const out = {
   generado: new Date().toISOString(),
-  origen: 'Web/src/dev/fixtures (summary, campaigns, proposal) y pages/products.page.test.tsx',
+  origen: 'Web/src/dev/fixtures (summary, campaigns, proposal) y pages/products/products.page.test.tsx',
   worstActive,
   scenarios,
   borrador: { campaigns: [proposalCampaign], active: proposalCampaign, history: P.demo.history, proposal, selection: P.demo.selection, linkStates },

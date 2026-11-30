@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Collapsible, DataState, DataTable, KpiTile, Section, StatusChip } from '../../../components/ui';
 import { CAMPAIGN_STATUS_TEXT, fmtDateTime } from '../../../lib/collective-text';
-import { COLLECTIVE_PATHS } from '../../../lib/navigation';
+import { COLLECTIVE_PATHS } from '../../../app/navigation';
 import type { CollectiveSummary } from '../../../types/collective';
 import {
   activeOf,

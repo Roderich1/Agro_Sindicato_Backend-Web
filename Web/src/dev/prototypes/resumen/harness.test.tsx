@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthContext } from '../../../contexts/auth-context';
+import { AuthContext } from '../../../app/auth/auth-context';
 import { CAMPAIGN_IDS } from '../../fixtures/campaigns-fixtures';
 import * as summaryFixtures from '../../fixtures/summary-fixtures';
 import { datasetFor, type ResumenDataset } from './datasets';

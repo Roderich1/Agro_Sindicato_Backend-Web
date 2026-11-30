@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Figure, ValidityBadge } from '../../components/estimation-figure';
+import { Figure, ValidityBadge } from './estimation-figure';
 import { Button, DataState, FilterChips, Notice, SearchInput } from '../../components/ui';
 import { fmtDateTime } from '../../lib/collective-text';
-import type { StoredCopy } from '../../lib/estimation-copy';
+import type { StoredCopy } from '../../lib/persistence/estimation-copy';
 import {
   formatAlpha,
   formatConsumptionComparison,
@@ -12,7 +12,7 @@ import {
   RESULT_STATUS_TEXT,
   STOP_TEXT,
 } from '../../lib/estimation-text';
-import { ESTIMATION_COPY_PATH } from '../../lib/navigation';
+import { ESTIMATION_COPY_PATH } from '../../app/navigation';
 import { normalizeName } from '../../lib/product-text';
 import type { CatalogEntry } from '../../types/collective';
 import type { InstitutionalResult, InstitutionalResults, Job, ResultDetail, Run } from '../../types/estimation';

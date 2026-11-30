@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useAuth } from '../../hooks/use-auth';
-import { useSelectedCampaign } from '../../hooks/use-selected-campaign';
+import { useAuth } from '../../app/auth/use-auth';
+import { useSelectedCampaign } from '../../app/campaign/use-selected-campaign';
 import { clearsInstitutionalData, estimationError, newRequestId, type EstimationError } from '../../lib/estimation-text';
 import {
   closeContext,
@@ -13,7 +13,7 @@ import {
   saveCopy,
   type SessionIdentity,
   type StoredCopy,
-} from '../../lib/estimation-copy';
+} from '../../lib/persistence/estimation-copy';
 import { collectiveService } from '../../services/collective.service';
 import { estimationService } from '../../services/estimation.service';
 import type { CatalogEntry } from '../../types/collective';

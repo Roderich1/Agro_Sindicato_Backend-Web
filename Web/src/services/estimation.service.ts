@@ -1,4 +1,4 @@
-import { api } from '../lib/axios';
+import { api } from './http/axios';
 import type { EstimationDownload, InstitutionalResults, Job, Run, RunList } from '../types/estimation';
 
 /** Cada identificador se codifica antes de componer la ruta. */
@@ -9,7 +9,7 @@ const seg = encodeURIComponent;
  * ADMINISTRADOR; el servidor autoriza rol y sindicato en cada petición). La Web
  * sólo pide y presenta: el cálculo ocurre en el servidor, por lotes. Online: sin
  * cola offline. La copia para consultar sin conexión (RF-40, F12-EST-07) se pide
- * con `download` y la guarda `lib/estimation-copy`.
+ * con `download` y la guarda `lib/persistence/estimation-copy`.
  */
 export const estimationService = {
   /** Encola un trabajo. El `request_id` hace idempotente la petición: un reintento con el mismo id devuelve el mismo trabajo. */

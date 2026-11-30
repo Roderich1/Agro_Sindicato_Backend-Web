@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, buttonClassFor, Chip, ConfirmDialog, Icon, ICON, Notice, StatusChip } from '../../components/ui';
-import { useAuth } from '../../hooks/use-auth';
-import { useCampaign } from '../../hooks/use-campaign';
+import { useAuth } from '../../app/auth/use-auth';
+import { useCampaign } from '../../app/campaign/use-campaign';
 import { fmtDateTime } from '../../lib/collective-text';
 import { extractError } from '../../lib/format';
-import { campaignDetailPath } from '../../lib/navigation';
+import { campaignDetailPath } from '../../app/navigation';
 import { collectiveService } from '../../services/collective.service';
 import type { CollectiveSummary } from '../../types/collective';
 import { campaignsService } from '../../services/campaigns.service';
 import type { Campaign } from '../../types/campaigns';
-import { fmtCampaignDay, isEstimatedEndOverdue, OVERDUE_TEXT } from '../campaign-dates';
+import { fmtCampaignDay, isEstimatedEndOverdue, OVERDUE_TEXT } from './campaign-dates';
 import { MANAGER_ROLES } from './campaign.constants';
 import { CampaignFormDialog } from './campaign-form-dialog';
 

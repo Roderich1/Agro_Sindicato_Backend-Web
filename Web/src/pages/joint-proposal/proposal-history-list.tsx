@@ -1,4 +1,4 @@
-import { Fingerprint } from '../../components/collective-ui';
+import { Fingerprint } from '../../components/collective/collective-ui';
 import { Button, Card, Chip, DataState } from '../../components/ui';
 import { fmtDateTime } from '../../lib/collective-text';
 import type { Proposal, ProposalSummary } from '../../types/collective';

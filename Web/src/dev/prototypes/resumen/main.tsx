@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import '../../../index.css';
 import './proto.css';
-import { AuthContext } from '../../../contexts/auth-context';
+import { AuthContext } from '../../../app/auth/auth-context';
 import type { ResumenDataset } from './datasets';
 import { ResumenPrototypes } from './harness';
 import { Elsewhere } from './proto-elsewhere';

@@ -1,4 +1,4 @@
-import type { HeroStatItem } from '../../components/a/coverage-figure';
+import type { HeroStatItem } from '../../components/collective/coverage-figure';
 import { fmtDateTime } from '../../lib/collective-text';
 import type { SummaryCell } from '../../types/collective';
 

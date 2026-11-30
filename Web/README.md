@@ -6,6 +6,10 @@ No reemplaza Flutter/Mobile ni debe ofrecer CRUD operativo del agricultor. Las p
 
 Fuente vigente: [`docs/scope/CURRENT_SCOPE.md`](../docs/scope/CURRENT_SCOPE.md).
 
+## Organización del código
+
+Consulta el [mapa por funcionalidad y rutas](../docs/architecture/ORGANIZACION_CODIGO_WEB.md) para ubicar pantallas, servicios y pruebas.
+
 ## Desarrollo local
 
 ```bash

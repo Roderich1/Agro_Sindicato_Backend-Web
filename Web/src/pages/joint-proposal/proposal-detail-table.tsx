@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { DisclosureNotice } from '../../components/collective-ui';
+import { DisclosureNotice } from '../../components/collective/collective-ui';
 import { Button, Card, Chip, DataState, DataTable, FilterChips, ICON, Notice, PrivacyChip, SearchInput, statusChipLabel } from '../../components/ui';
 import { fmtDateTime, PENDING_CHANGES_TEXT, statusReason } from '../../lib/collective-text';
-import { comparisonMessages, estimateScopeText, hasEstimateFigure } from '../../lib/estimation-link-text';
+import { comparisonMessages, estimateScopeText, hasEstimateFigure } from './estimation-link-text';
 import { REASON_TEXT, RESULT_STATUS_TEXT, VALIDITY_REASON_TEXT } from '../../lib/estimation-text';
 import { groupAndSortByUnit } from '../../lib/need-sort';
 import { normalizeName } from '../../lib/product-text';

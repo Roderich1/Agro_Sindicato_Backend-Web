@@ -1,12 +1,12 @@
 import axios from 'axios';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../hooks/use-auth';
-import { useSelectedCampaign } from '../../hooks/use-selected-campaign';
+import { useAuth } from '../../app/auth/use-auth';
+import { useSelectedCampaign } from '../../app/campaign/use-selected-campaign';
 import { collectiveError } from '../../lib/collective-text';
 import { reportDisclosureMode } from '../../lib/data-mode';
-import { LINK_POLL_MS } from '../../lib/estimation-link-text';
-import { MAX_CALL_PRODUCTS, prepareCallPath } from '../../lib/joint-purchase-call-text';
+import { LINK_POLL_MS } from './estimation-link-text';
+import { MAX_CALL_PRODUCTS, prepareCallPath } from '../joint-purchase-calls/joint-purchase-call-text';
 import { collectiveService } from '../../services/collective.service';
 import type { Proposal, ProposalSummary } from '../../types/collective';
 import {

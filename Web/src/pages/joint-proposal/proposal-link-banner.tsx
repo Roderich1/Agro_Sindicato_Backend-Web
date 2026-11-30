@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Button, ICON, Icon, Notice } from '../../components/ui';
 import { fmtDateTime } from '../../lib/collective-text';
-import { PREPARE_BLOCKER_TEXT, sameSelection, UPDATE_REASON_TEXT } from '../../lib/estimation-link-text';
+import { PREPARE_BLOCKER_TEXT, sameSelection, UPDATE_REASON_TEXT } from './estimation-link-text';
 import { JOB_STATUS_TEXT } from '../../lib/estimation-text';
-import { callProductsLimitMessage, MAX_CALL_PRODUCTS } from '../../lib/joint-purchase-call-text';
+import { callProductsLimitMessage, MAX_CALL_PRODUCTS } from '../joint-purchase-calls/joint-purchase-call-text';
 import type { Proposal } from '../../types/collective';
 import type { EstimationLinkView } from '../../types/estimation-link';
 import {

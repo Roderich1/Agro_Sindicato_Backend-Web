@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { collectiveError } from '../../lib/collective-text';
-import { linkErrorOf, linkErrorText, outcomeText, staleSelectionOf } from '../../lib/estimation-link-text';
+import { linkErrorOf, linkErrorText, outcomeText, staleSelectionOf } from './estimation-link-text';
 import { newRequestId } from '../../lib/estimation-text';
 import { collectiveService } from '../../services/collective.service';
 import type { Proposal } from '../../types/collective';

@@ -3,12 +3,12 @@
  * 2026-11-11). Nada se suma, resta ni deduce: se agrupa por unidad (L y KG
  * nunca se mezclan), se ordena, se cuentan filas y se formatea lo que el
  * servidor publicó. Las reglas vienen del Resumen vigente
- * (`pages/collective-summary.page.tsx`, `components/needs-bars.tsx`).
+ * (`pages/collective-summary/collective-summary.page.tsx`, `pages/collective-summary/needs-bars.tsx`).
  */
 import { fmtDateTime, statusReason } from '../../../lib/collective-text';
 import { VALIDITY_REASON_TEXT, VALIDITY_TEXT, REASON_TEXT } from '../../../lib/estimation-text';
 import { fmtPercent } from '../../../lib/format';
-import { COLLECTIVE_PATHS } from '../../../lib/navigation';
+import { COLLECTIVE_PATHS } from '../../../app/navigation';
 import { formatDecimalQuantity, formatQuantity, isBaseQuantity } from '../../../lib/quantity';
 import type { AuditLog } from '../../../types/audit-logs';
 import type { Campaign } from '../../../types/campaigns';
@@ -293,7 +293,7 @@ export function executiveAttention(
 
 export type ActivityView = { kind: 'loading' } | { kind: 'ready'; logs: AuditLog[] } | { kind: 'error'; text: string };
 
-/** Las mismas etiquetas que la Bitácora (`pages/audit-logs.page.tsx`); una acción desconocida se muestra tal cual, legible. */
+/** Las mismas etiquetas que la Bitácora (`pages/audit/audit-logs.page.tsx`); una acción desconocida se muestra tal cual, legible. */
 const ACTION_TEXT: Record<string, string> = {
   CREAR: 'Crear',
   ACTUALIZAR: 'Actualizar',
