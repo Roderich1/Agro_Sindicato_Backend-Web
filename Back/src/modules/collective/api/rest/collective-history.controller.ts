@@ -106,6 +106,6 @@ export class CollectiveHistoryController {
   @Unauthenticated
   @Forbidden
   get(@CurrentUser() user: AuthenticatedPrincipal, @Query() query: TrendsQueryDto) {
-    return this.trends.execute(user.tenantId, query.projection_type ?? null);
+    return this.trends.execute(user.tenantId, query.projection_type ?? null, user.role);
   }
 }

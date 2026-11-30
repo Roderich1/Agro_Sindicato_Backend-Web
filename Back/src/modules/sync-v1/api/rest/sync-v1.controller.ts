@@ -18,6 +18,7 @@ import {
 } from "@nestjs/swagger";
 import { Public } from "@/modules/iam/api/rest/decorators/public.decorator";
 import { GetOperationUseCase } from "../../application/get-operation.use-case";
+import { ListNeedRoundsUseCase } from "../../application/list-need-rounds.use-case";
 import { ListReferencesUseCase } from "../../application/list-references.use-case";
 import { PushOperationUseCase } from "../../application/push-operation.use-case";
 import { SyncV1HttpError } from "../../application/sync-v1-http-error";
@@ -29,6 +30,7 @@ import {
   syncV1AckSchema,
   syncV1EnvelopeSchema,
   syncV1ErrorSchema,
+  syncV1NeedRoundsSchema,
   syncV1OperationViewSchema,
   syncV1ReferencesSchema,
 } from "./sync-v1-openapi.schemas";
@@ -58,6 +60,7 @@ export class SyncV1Controller {
     private readonly push: PushOperationUseCase,
     private readonly operations: GetOperationUseCase,
     private readonly references: ListReferencesUseCase,
+    private readonly needRounds: ListNeedRoundsUseCase,
   ) {}
 
   @Post("push")
@@ -108,5 +111,16 @@ export class SyncV1Controller {
   @error(429, "Límite de solicitudes; respetar Retry-After.")
   listReferences(@Req() request: SyncV1Request) {
     return this.references.execute(contextOf(request));
+  }
+
+  @Get("need-rounds")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Rondas vigentes de necesidades declaradas por campaña abierta y producto" })
+  @ApiResponse({ status: 200, description: "Rondas vigentes sin datos privados de otros miembros.", schema: syncV1NeedRoundsSchema })
+  @error(401, "Credencial ausente, inválida o expirada.")
+  @error(403, "Contexto revocado, inactivo o sin rol AGRICULTOR.")
+  @error(429, "Límite de solicitudes; respetar Retry-After.")
+  listNeedRounds(@Req() request: SyncV1Request) {
+    return this.needRounds.execute(contextOf(request));
   }
 }

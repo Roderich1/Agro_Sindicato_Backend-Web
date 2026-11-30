@@ -4,6 +4,7 @@ import type {
   SyncV1ProjectionType,
 } from "@prisma/client";
 import { isJsonObject, JsonNumber, StrictJsonValue } from "./strict-json";
+import { parseCivilDay } from "./validity";
 
 /** Closed envelope of contract §4, already validated. */
 export interface SyncV1Envelope {
@@ -21,6 +22,10 @@ export interface SyncV1Envelope {
     base_unit: SyncV1BaseUnit;
     /** Decimal string; null only for CANCEL (absent on the wire). */
     quantity_base: string | null;
+    /** Optional civil validity date (`YYYY-MM-DD`) for DECLARED_NEED valued operations. */
+    valid_until?: string;
+    /** Optional declared-need round version (`>= 1`) for DECLARED_NEED valued operations. */
+    round_version?: number;
   };
 }
 
@@ -58,7 +63,9 @@ const VALUED_PAYLOAD_KEYS = [
   "base_unit",
   "quantity_base",
 ];
+const DECLARED_NEED_OPTIONAL_KEYS = ["valid_until", "round_version"];
 const CANCEL_PAYLOAD_KEYS = ["campaign_ref", "product_ref", "base_unit"];
+const MAX_INT32 = 2147483647;
 const PROJECTION_TYPES = new Set(["CONSUMPTION_TOTAL", "DECLARED_NEED"]);
 const ACTIONS = new Set(["PUBLISH", "SUPERSEDE", "CANCEL"]);
 const BASE_UNITS = new Set(["ML", "G"]);
@@ -76,12 +83,14 @@ const notAllowed = () => new Rejection(400, "FIELD_NOT_ALLOWED");
 /** Unknown keys first (FIELD_NOT_ALLOWED), then missing keys (INVALID_REQUEST). */
 function closedObject(
   value: StrictJsonValue | undefined,
-  allowed: readonly string[],
+  required: readonly string[],
+  optional: readonly string[] = [],
 ): { [key: string]: StrictJsonValue } {
   if (value === undefined || !isJsonObject(value)) throw invalid();
   const keys = Object.keys(value);
-  if (keys.some((key) => !allowed.includes(key))) throw notAllowed();
-  if (allowed.some((key) => !(key in value))) throw invalid();
+  if (keys.some((key) => !required.includes(key) && !optional.includes(key)))
+    throw notAllowed();
+  if (required.some((key) => !(key in value))) throw invalid();
   return value;
 }
 
@@ -121,9 +130,14 @@ export function validateEnvelope(body: StrictJsonValue): EnvelopeValidation {
     );
     const action = oneOf<SyncV1Action>(envelope["action"], ACTIONS);
     const causal = closedObject(envelope["causal"], CAUSAL_KEYS);
+    const optionalPayloadKeys =
+      projectionType === "DECLARED_NEED" && action !== "CANCEL"
+        ? DECLARED_NEED_OPTIONAL_KEYS
+        : [];
     const payload = closedObject(
       envelope["payload"],
       action === "CANCEL" ? CANCEL_PAYLOAD_KEYS : VALUED_PAYLOAD_KEYS,
+      optionalPayloadKeys,
     );
 
     let quantity: string | null = null;
@@ -133,6 +147,25 @@ export function validateEnvelope(body: StrictJsonValue): EnvelopeValidation {
         throw invalid();
       quantity = raw;
     }
+
+    let validUntil: string | undefined;
+    if ("valid_until" in payload) {
+      const raw = payload["valid_until"];
+      if (typeof raw !== "string" || !parseCivilDay(raw)) throw invalid();
+      validUntil = raw;
+    }
+
+    let roundVersion: number | undefined;
+    if ("round_version" in payload) {
+      const raw = payload["round_version"];
+      if (!(raw instanceof JsonNumber) || !raw.isIntegerLiteral)
+        throw invalid();
+      const parsed = Number(raw.raw);
+      if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > MAX_INT32)
+        throw invalid();
+      roundVersion = parsed;
+    }
+
     return {
       ok: true,
       envelope: {
@@ -153,6 +186,8 @@ export function validateEnvelope(body: StrictJsonValue): EnvelopeValidation {
           product_ref: uuid(payload["product_ref"], CANONICAL_UUID),
           base_unit: oneOf<SyncV1BaseUnit>(payload["base_unit"], BASE_UNITS),
           quantity_base: quantity,
+          ...(validUntil !== undefined ? { valid_until: validUntil } : {}),
+          ...(roundVersion !== undefined ? { round_version: roundVersion } : {}),
         },
       },
     };

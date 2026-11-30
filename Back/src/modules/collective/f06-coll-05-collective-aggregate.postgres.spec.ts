@@ -583,7 +583,46 @@ describePostgres("F07-POL-01: disclosures written before the quantity migration"
     });
     const p = created.id;
     const heads: string[] = [];
-    for (const [i, value] of ["1000", "2000", "3000"].entries()) heads.push(await push(farmers[i]!, p, value));
+    for (const [i, value] of ["1000", "2000", "3000"].entries()) {
+      const operationId = randomUUID();
+      const acceptedAt = new Date();
+      const contrib = await prisma.syncV1Contribution.create({
+        data: {
+          tenantId: f.tenantA,
+          memberId: farmers[i]!.memberId,
+          projectionType: "DECLARED_NEED",
+          campaignId: f.campaigns.openA,
+          productId: p,
+          baseUnit: "ML",
+          status: "ACTIVE",
+          quantityBase: BigInt(value),
+          lastSequence: 1,
+          headOperationId: operationId,
+          acceptedAt,
+        },
+        select: { id: true },
+      });
+      await prisma.syncV1OperationJournal.create({
+        data: {
+          tenantId: f.tenantA,
+          memberId: farmers[i]!.memberId,
+          operationId,
+          contractVersion: 1,
+          projectionType: "DECLARED_NEED",
+          action: "PUBLISH",
+          fingerprint: Buffer.alloc(32, i + 1),
+          fingerprintKeyVersion: 1,
+          processingState: "FINAL",
+          outcome: "APPLIED",
+          disposition: "RETIRE_FROM_OUTBOX",
+          resultCode: "OK",
+          serverAcceptedAt: acceptedAt,
+          contributionId: contrib.id,
+          contributionSequence: 1,
+        },
+      });
+      heads.push(operationId);
+    }
     await legacyRelease(p);
     // Precondition: the quantity migration is not applied yet (order fixed).
     const pending = await prisma.$queryRaw<{ n: bigint }[]>`

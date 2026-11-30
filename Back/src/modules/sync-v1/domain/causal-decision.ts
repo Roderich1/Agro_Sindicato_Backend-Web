@@ -131,6 +131,14 @@ export function decideCausal(input: {
       if (predecessor.kind === "NONE" || predecessor.isParentOfHead)
         return conflict("CAUSAL_FORK", "OPEN");
       return conflict("STALE_PREDECESSOR", "OPEN");
+    case "ARCHIVED":
+      // The push use case checks the current round before accepting a new value.
+      if (action === "PUBLISH" && predecessor.kind === "NONE") return apply("ACTIVE");
+      if (predecessor.kind === "ACCEPTED" && predecessor.isHead) {
+        if (action === "SUPERSEDE") return apply("ACTIVE");
+        if (action === "CANCEL") return apply("CANCELLED");
+      }
+      return conflict("STALE_PREDECESSOR", "OPEN");
     case "CANCELLED":
       if (predecessor.kind === "ACCEPTED" && predecessor.isHead) {
         return action === "PUBLISH"

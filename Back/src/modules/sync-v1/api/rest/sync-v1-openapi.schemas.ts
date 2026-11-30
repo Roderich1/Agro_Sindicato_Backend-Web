@@ -36,6 +36,16 @@ export const syncV1EnvelopeSchema: SchemaObject = {
           pattern: "^(0|[1-9][0-9]*)$",
           description: "Entero exacto como texto decimal; máximo 9223372036854775807.",
         },
+        valid_until: {
+          type: "string",
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+          description: "Opcional para DECLARED_NEED con valor: fecha civil local (YYYY-MM-DD) de vigencia.",
+        },
+        round_version: {
+          type: "integer",
+          minimum: 1,
+          description: "Opcional para DECLARED_NEED con valor: versión de ronda vigente esperada por el cliente.",
+        },
       },
     },
   },
@@ -55,9 +65,9 @@ export const syncV1AckSchema: SchemaObject = {
     code: {
       type: "string",
       enum: [
-        "OK", "CAUSAL_FORK", "STALE_PREDECESSOR", "CANCELLED_PREDECESSOR", "RECONCILIATION_STALE",
+        "OK", "CAUSAL_FORK", "STALE_PREDECESSOR", "CANCELLED_PREDECESSOR", "RECONCILIATION_STALE", "ROUND_STALE",
         "IDEMPOTENCY_MISMATCH", "CAMPAIGN_NOT_OPEN", "CAMPAIGN_SEALED", "REFERENCE_UNAVAILABLE", "UNIT_INCOMPATIBLE",
-        "QUANTITY_INVALID", "INVALID_PREDECESSOR", "INVALID_TRANSITION", "OWNERSHIP_NOT_PROVEN",
+        "QUANTITY_INVALID", "VALID_UNTIL_INVALID", "INVALID_PREDECESSOR", "INVALID_TRANSITION", "OWNERSHIP_NOT_PROVEN",
         "PURPOSE_NOT_AUTHORIZED", "CAUSAL_FENCED", "OPERATION_IN_PROGRESS", "DEPENDENCY_PENDING",
         "TRANSIENT_UNAVAILABLE",
       ],
@@ -98,7 +108,7 @@ export const syncV1OperationViewSchema: SchemaObject = {
       additionalProperties: false,
       required: ["status", "headOperationId", "reconciliationReference"],
       properties: {
-        status: { type: "string", enum: ["NEVER_PUBLISHED", "ACTIVE", "CANCELLED", "CONTESTED"] },
+        status: { type: "string", enum: ["NEVER_PUBLISHED", "ACTIVE", "CANCELLED", "CONTESTED", "ARCHIVED"] },
         headOperationId: nullableUuid,
         reconciliationReference: nullableUuid,
       },
@@ -141,6 +151,31 @@ export const syncV1ReferencesSchema: SchemaObject = {
           base_unit: { type: "string", enum: ["ML", "G"], nullable: true },
           is_active: { type: "boolean" },
           linkable: { type: "boolean" },
+        },
+      },
+    },
+  },
+};
+
+export const syncV1NeedRoundsSchema: SchemaObject = {
+  type: "object",
+  additionalProperties: false,
+  required: ["contractVersion", "rounds"],
+  properties: {
+    contractVersion: { type: "integer", enum: [1] },
+    rounds: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["campaign_ref", "product_ref", "canonical_product_ref", "base_unit", "round_version", "last_reset_at"],
+        properties: {
+          campaign_ref: uuid,
+          product_ref: uuid,
+          canonical_product_ref: uuid,
+          base_unit: { type: "string", enum: ["ML", "G"] },
+          round_version: { type: "integer", minimum: 1 },
+          last_reset_at: { type: "string", format: "date-time", nullable: true },
         },
       },
     },

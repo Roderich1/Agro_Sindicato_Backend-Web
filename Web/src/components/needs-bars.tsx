@@ -1,4 +1,5 @@
 import { fmtDateTime, PENDING_CHANGES_TEXT, statusReason } from '../lib/collective-text';
+import { sortByNeedOrder } from '../lib/need-sort';
 import { formatQuantity, isBaseQuantity } from '../lib/quantity';
 import type { CellStatus, SummaryCell } from '../types/collective';
 import { Chip, ICON, PrivacyChip, QuantityFigure, statusChipLabel } from './ui';
@@ -15,7 +16,9 @@ const COUNT = new Intl.NumberFormat('es-BO');
  * - L y KG en columnas y escalas separadas; nunca se comparan entre sí. Las
  *   dos columnas aparecen lado a lado sólo si la tarjeta es ancha (consulta de
  *   contenedor); si no, una debajo de la otra.
- * - Orden por nombre del producto, nunca por cantidad (no es una prioridad).
+ * - Dentro de cada unidad: cifras visibles de mayor a menor (exacto en BigInt),
+ *   luego ceros visibles y al final las filas sin cifra divulgada; los empates
+ *   se ordenan por nombre del producto.
  * - Una cifra publicada se escribe exacta y grande; con `bars`, una barra en la
  *   escala de su unidad, sólo si es mayor que cero («0 L» va sin barra).
  * - Una fila sin cifra muestra el chip punteado con el texto de su estado
@@ -26,7 +29,18 @@ const COUNT = new Intl.NumberFormat('es-BO');
  */
 export function NeedsBars({ cells, bars = true }: { cells: SummaryCell[]; bars?: boolean }) {
   const groups = (['L', 'KG'] as const)
-    .map((unit) => ({ unit, cells: sortByName(cells.filter((cell) => cell.presentation_unit === unit)) }))
+    .map((unit) => ({
+      unit,
+      cells: sortByNeedOrder(
+        cells.filter((cell) => cell.presentation_unit === unit),
+        (cell) => ({
+          unit: cell.presentation_unit,
+          productName: cell.product_name,
+          visible: cell.status === 'DISCLOSED',
+          quantityBase: cell.total_base,
+        }),
+      ),
+    }))
     .filter((group) => group.cells.length > 0);
   if (!bars) {
     return (
@@ -44,10 +58,6 @@ export function NeedsBars({ cells, bars = true }: { cells: SummaryCell[]; bars?:
       </div>
     </div>
   );
-}
-
-function sortByName(cells: SummaryCell[]): SummaryCell[] {
-  return [...cells].sort((a, b) => a.product_name.localeCompare(b.product_name, 'es', { sensitivity: 'base' }));
 }
 
 /** «4 con cifra · 3 sin datos disponibles · 1 sin cifra publicada»: recuento de filas por estado, nunca una cantidad. */

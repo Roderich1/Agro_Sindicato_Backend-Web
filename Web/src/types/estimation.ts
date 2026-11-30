@@ -79,6 +79,28 @@ export interface SpanCoverage {
   campaigns: { campaign_ref: string; coverage: Coverage }[];
 }
 
+export type ConsumptionComparisonState =
+  | 'IN_PROGRESS'
+  | 'CLOSED'
+  | 'PENDING'
+  | 'RESTRICTED'
+  | 'NOT_COMPARABLE'
+  | 'ESTIMATE_ZERO';
+
+export type ConsumptionComparisonOutcome = 'BELOW' | 'MET' | 'EXCEEDED';
+
+export interface ConsumptionComparison {
+  state: ConsumptionComparisonState;
+  outcome: ConsumptionComparisonOutcome | null;
+  consumed_base: string | null;
+  estimate_base: string | null;
+  progress_percent: string | null;
+  source: 'LIVE_SUMMARY' | 'SEALED_CAMPAIGN' | 'NONE';
+  reason_code: string | null;
+  data_as_of: string | null;
+  pending_changes: boolean;
+}
+
 /** `InstitutionalResult`: lo que `GET /results` entrega a DIRECTIVA y ADMINISTRADOR. */
 export interface InstitutionalResult {
   product: ProductRef;
@@ -95,6 +117,7 @@ export interface InstitutionalResult {
   coverage: SpanCoverage;
   validity: Validity;
   validity_reason: ValidityReason | null;
+  consumption_comparison?: ConsumptionComparison;
 }
 
 export interface InstitutionalResults {

@@ -39,6 +39,7 @@ import {
   UPDATE_REASON_TEXT,
 } from './estimation-link-text';
 import { FAILURE_TEXT, JOB_STATUS_TEXT, REASON_TEXT, RESULT_STATUS_TEXT, STOP_TEXT, VALIDITY_REASON_TEXT, VALIDITY_TEXT } from './estimation-text';
+import { groupAndSortByUnit } from './need-sort';
 import { decimalToPresentation, presentationUnit } from './quantity';
 import {
   BOLIVIA_OFFSET,
@@ -383,7 +384,13 @@ export function buildJointPurchaseXlsx(input: JointPurchaseXlsxInput): JointPurc
     'N.º de línea',
     'Referencia del producto',
   ];
-  const needRows = proposal.lines.map((line): XlsxCell[] => {
+  const orderedNeedLines = groupAndSortByUnit(proposal.lines, (line) => ({
+    unit: line.presentation_unit,
+    productName: line.product_name,
+    visible: line.status === 'DISCLOSED',
+    quantityBase: line.quantity_base,
+  })).flatMap((group) => group.items);
+  const needRows = orderedNeedLines.map((line): XlsxCell[] => {
     const need = publishedQuantity({
       status: line.status,
       base: line.quantity_base,

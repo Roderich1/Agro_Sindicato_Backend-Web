@@ -4,7 +4,14 @@ import { Figure, ValidityBadge } from '../../components/estimation-figure';
 import { Button, DataState, FilterChips, Notice, SearchInput } from '../../components/ui';
 import { fmtDateTime } from '../../lib/collective-text';
 import type { StoredCopy } from '../../lib/estimation-copy';
-import { formatAlpha, JOB_STATUS_TEXT, REASON_TEXT, RESULT_STATUS_TEXT, STOP_TEXT } from '../../lib/estimation-text';
+import {
+  formatAlpha,
+  formatConsumptionComparison,
+  JOB_STATUS_TEXT,
+  REASON_TEXT,
+  RESULT_STATUS_TEXT,
+  STOP_TEXT,
+} from '../../lib/estimation-text';
 import { ESTIMATION_COPY_PATH } from '../../lib/navigation';
 import { normalizeName } from '../../lib/product-text';
 import type { CatalogEntry } from '../../types/collective';
@@ -248,6 +255,7 @@ export function ResultsSection({ results, details, latestRun }: { results: Insti
                     <th className="px-5 pb-3 pt-5 sm:pl-8">Producto</th>
                     <th className="px-4 pb-3 pt-5 text-right">Consumo estimado</th>
                     <th className="px-4 pb-3 pt-5 text-right">Último consumo publicado</th>
+                    <th className="px-4 pb-3 pt-5">Avance frente a la estimación</th>
                     <th className="min-w-36 px-5 pb-3 pt-5 sm:pr-8">Estado</th>
                   </tr>
                 </thead>
@@ -291,6 +299,25 @@ export function ResultsSection({ results, details, latestRun }: { results: Insti
                           <span className="block text-sm text-ink-muted" data-testid="observed-last">
                             {estimated && baseCampaign ? `en ${baseCampaign}` : estimated ? 'Último consumo publicado de la serie' : '—'}
                           </span>
+                        </td>
+                        <td className="px-4 py-4 max-sm:block max-sm:py-1" data-testid="consumption-comparison">
+                          <span className="mb-0.5 block text-xs font-bold uppercase tracking-wider text-ink-muted sm:hidden">Avance frente a la estimación</span>
+                          {(() => {
+                            const formatted = formatConsumptionComparison(result.consumption_comparison, result.base_unit);
+                            if (!formatted) return <span className="text-sm text-ink-muted">—</span>;
+                            const headlineClass =
+                              formatted.tone === 'ok'
+                                ? 'font-semibold text-ink'
+                                : formatted.tone === 'warn'
+                                  ? 'font-medium text-caution'
+                                  : 'text-ink-muted';
+                            return (
+                              <div className="space-y-0.5 text-sm">
+                                <span className={`block ${headlineClass}`}>{formatted.headline}</span>
+                                {formatted.detail && <span className="block text-ink-muted tabular-nums">{formatted.detail}</span>}
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="px-5 py-4 max-sm:block max-sm:py-1 sm:pr-8">
                           <span className="mb-0.5 block text-xs font-bold uppercase tracking-wider text-ink-muted sm:hidden">Estado</span>

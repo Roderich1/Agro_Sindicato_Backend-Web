@@ -4732,6 +4732,16 @@
                         "type": "string",
                         "pattern": "^(0|[1-9][0-9]*)$",
                         "description": "Entero exacto como texto decimal; máximo 9223372036854775807."
+                      },
+                      "valid_until": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                        "description": "Opcional para DECLARED_NEED con valor: fecha civil local (YYYY-MM-DD) de vigencia."
+                      },
+                      "round_version": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Opcional para DECLARED_NEED con valor: versión de ronda vigente esperada por el cliente."
                       }
                     }
                   }
@@ -4800,12 +4810,14 @@
                         "STALE_PREDECESSOR",
                         "CANCELLED_PREDECESSOR",
                         "RECONCILIATION_STALE",
+                        "ROUND_STALE",
                         "IDEMPOTENCY_MISMATCH",
                         "CAMPAIGN_NOT_OPEN",
                         "CAMPAIGN_SEALED",
                         "REFERENCE_UNAVAILABLE",
                         "UNIT_INCOMPATIBLE",
                         "QUANTITY_INVALID",
+                        "VALID_UNTIL_INVALID",
                         "INVALID_PREDECESSOR",
                         "INVALID_TRANSITION",
                         "OWNERSHIP_NOT_PROVEN",
@@ -5359,12 +5371,14 @@
                             "STALE_PREDECESSOR",
                             "CANCELLED_PREDECESSOR",
                             "RECONCILIATION_STALE",
+                            "ROUND_STALE",
                             "IDEMPOTENCY_MISMATCH",
                             "CAMPAIGN_NOT_OPEN",
                             "CAMPAIGN_SEALED",
                             "REFERENCE_UNAVAILABLE",
                             "UNIT_INCOMPATIBLE",
                             "QUANTITY_INVALID",
+                            "VALID_UNTIL_INVALID",
                             "INVALID_PREDECESSOR",
                             "INVALID_TRANSITION",
                             "OWNERSHIP_NOT_PROVEN",
@@ -5398,7 +5412,8 @@
                             "NEVER_PUBLISHED",
                             "ACTIVE",
                             "CANCELLED",
-                            "CONTESTED"
+                            "CONTESTED",
+                            "ARCHIVED"
                           ]
                         },
                         "headOperationId": {
@@ -6047,6 +6062,256 @@
           }
         ],
         "summary": "Referencias centrales de campañas y productos del tenant para vinculación móvil (F05-SYNC-07)",
+        "tags": [
+          "sync v1"
+        ]
+      }
+    },
+    "/api/v1/sync/v1/need-rounds": {
+      "get": {
+        "operationId": "SyncV1Controller_listNeedRounds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Rondas vigentes sin datos privados de otros miembros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "contractVersion",
+                    "rounds"
+                  ],
+                  "properties": {
+                    "contractVersion": {
+                      "type": "integer",
+                      "enum": [
+                        1
+                      ]
+                    },
+                    "rounds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "campaign_ref",
+                          "product_ref",
+                          "canonical_product_ref",
+                          "base_unit",
+                          "round_version",
+                          "last_reset_at"
+                        ],
+                        "properties": {
+                          "campaign_ref": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "product_ref": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "canonical_product_ref": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "base_unit": {
+                            "type": "string",
+                            "enum": [
+                              "ML",
+                              "G"
+                            ]
+                          },
+                          "round_version": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "last_reset_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credencial ausente, inválida o expirada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "contractVersion",
+                    "operationId",
+                    "errorCode",
+                    "disposition"
+                  ],
+                  "properties": {
+                    "contractVersion": {
+                      "type": "integer",
+                      "enum": [
+                        1
+                      ]
+                    },
+                    "operationId": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        null
+                      ]
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "FIELD_NOT_ALLOWED",
+                        "CONTRACT_VERSION_MISMATCH",
+                        "AUTH_REQUIRED",
+                        "AUTH_CONTEXT_FORBIDDEN",
+                        "UNSUPPORTED_MEDIA_TYPE",
+                        "REQUEST_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "TEMPORARILY_UNAVAILABLE",
+                        "OPERATION_NOT_FOUND"
+                      ]
+                    },
+                    "disposition": {
+                      "type": "string",
+                      "enum": [
+                        "MOVE_TO_TERMINAL_FAILURE",
+                        "KEEP_FOR_RETRY",
+                        "KEEP_FOR_RECONCILIATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Contexto revocado, inactivo o sin rol AGRICULTOR.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "contractVersion",
+                    "operationId",
+                    "errorCode",
+                    "disposition"
+                  ],
+                  "properties": {
+                    "contractVersion": {
+                      "type": "integer",
+                      "enum": [
+                        1
+                      ]
+                    },
+                    "operationId": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        null
+                      ]
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "FIELD_NOT_ALLOWED",
+                        "CONTRACT_VERSION_MISMATCH",
+                        "AUTH_REQUIRED",
+                        "AUTH_CONTEXT_FORBIDDEN",
+                        "UNSUPPORTED_MEDIA_TYPE",
+                        "REQUEST_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "TEMPORARILY_UNAVAILABLE",
+                        "OPERATION_NOT_FOUND"
+                      ]
+                    },
+                    "disposition": {
+                      "type": "string",
+                      "enum": [
+                        "MOVE_TO_TERMINAL_FAILURE",
+                        "KEEP_FOR_RETRY",
+                        "KEEP_FOR_RECONCILIATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Límite de solicitudes; respetar Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "contractVersion",
+                    "operationId",
+                    "errorCode",
+                    "disposition"
+                  ],
+                  "properties": {
+                    "contractVersion": {
+                      "type": "integer",
+                      "enum": [
+                        1
+                      ]
+                    },
+                    "operationId": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        null
+                      ]
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "FIELD_NOT_ALLOWED",
+                        "CONTRACT_VERSION_MISMATCH",
+                        "AUTH_REQUIRED",
+                        "AUTH_CONTEXT_FORBIDDEN",
+                        "UNSUPPORTED_MEDIA_TYPE",
+                        "REQUEST_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "TEMPORARILY_UNAVAILABLE",
+                        "OPERATION_NOT_FOUND"
+                      ]
+                    },
+                    "disposition": {
+                      "type": "string",
+                      "enum": [
+                        "MOVE_TO_TERMINAL_FAILURE",
+                        "KEEP_FOR_RETRY",
+                        "KEEP_FOR_RECONCILIATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rondas vigentes de necesidades declaradas por campaña abierta y producto",
         "tags": [
           "sync v1"
         ]
@@ -7934,6 +8199,209 @@
                               },
                               "suppressed_cells": {
                                 "type": "boolean"
+                              }
+                            }
+                          },
+                          "need_rounds": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "product_ref",
+                                "product_name",
+                                "base_unit",
+                                "presentation_unit",
+                                "round_version",
+                                "source",
+                                "closed_call_ref",
+                                "closed_call_name",
+                                "status",
+                                "total_base",
+                                "recorded_at"
+                              ],
+                              "properties": {
+                                "product_ref": {
+                                  "type": "string"
+                                },
+                                "product_name": {
+                                  "type": "string"
+                                },
+                                "base_unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ML",
+                                    "G"
+                                  ]
+                                },
+                                "presentation_unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "L",
+                                    "KG"
+                                  ]
+                                },
+                                "round_version": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "CALL_CLOSE",
+                                    "CAMPAIGN_SEAL"
+                                  ]
+                                },
+                                "closed_call_ref": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "closed_call_name": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "DISCLOSED",
+                                    "SUPPRESSED_UNDER_THRESHOLD",
+                                    "SUPPRESSED_REVISION",
+                                    "OVERFLOW",
+                                    "WITHDRAWN_AFTER_SEAL"
+                                  ]
+                                },
+                                "total_base": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "recorded_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              }
+                            }
+                          },
+                          "need_totals": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "product_ref",
+                                "product_name",
+                                "base_unit",
+                                "presentation_unit",
+                                "status",
+                                "total_base"
+                              ],
+                              "properties": {
+                                "product_ref": {
+                                  "type": "string"
+                                },
+                                "product_name": {
+                                  "type": "string"
+                                },
+                                "base_unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ML",
+                                    "G"
+                                  ]
+                                },
+                                "presentation_unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "L",
+                                    "KG"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "DISCLOSED",
+                                    "RESTRICTED",
+                                    "OVERFLOW"
+                                  ]
+                                },
+                                "total_base": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            },
+                            "description": "Totales por producto y unidad de la campaña sellada, sólo con todas las rondas visibles."
+                          },
+                          "call_requests": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "call_ref",
+                                "call_name",
+                                "closed_at",
+                                "lines"
+                              ],
+                              "properties": {
+                                "call_ref": {
+                                  "type": "string"
+                                },
+                                "call_name": {
+                                  "type": "string"
+                                },
+                                "closed_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "lines": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                      "product_ref",
+                                      "product_name",
+                                      "base_unit",
+                                      "presentation_unit",
+                                      "visibility",
+                                      "requested_total_base"
+                                    ],
+                                    "properties": {
+                                      "product_ref": {
+                                        "type": "string"
+                                      },
+                                      "product_name": {
+                                        "type": "string"
+                                      },
+                                      "base_unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "ML",
+                                          "G"
+                                        ]
+                                      },
+                                      "presentation_unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "L",
+                                          "KG"
+                                        ]
+                                      },
+                                      "visibility": {
+                                        "type": "string",
+                                        "enum": [
+                                          "VISIBLE",
+                                          "PENDING_CONSENT",
+                                          "RESTRICTED"
+                                        ]
+                                      },
+                                      "requested_total_base": {
+                                        "type": "string",
+                                        "nullable": true
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             }
                           }

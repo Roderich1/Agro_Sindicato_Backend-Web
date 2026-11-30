@@ -11,7 +11,15 @@
  * se retiró el 2026-11-12): cada columna de aquel CSV tiene su lugar en el
  * libro (tabla en `docs/architecture/WEB_EXCEL_UNICO_2026-11-12.md`).
  */
-import { REASON_TEXT, RESULT_STATUS_TEXT, VALIDITY_REASON_TEXT, VALIDITY_TEXT, formatAlpha } from './estimation-text';
+import {
+  COMPARISON_OUTCOME_TEXT,
+  formatAlpha,
+  formatConsumptionComparison,
+  REASON_TEXT,
+  RESULT_STATUS_TEXT,
+  VALIDITY_REASON_TEXT,
+  VALIDITY_TEXT,
+} from './estimation-text';
 import { decimalToPresentation, toPresentation } from './quantity';
 import {
   BOLIVIA_OFFSET,
@@ -116,6 +124,10 @@ export function buildEstimationXlsx(input: EstimationXlsxInput): BuiltXlsx {
     'Método',
     'Cobertura del tramo',
     'Referencia del producto',
+    'Avance frente a la estimación',
+    'Consumo acumulado publicado',
+    'Resultado al cierre',
+    'Avance (%)',
   ];
   const resultRows = results.results.map((result): XlsxCell[] => {
     const detail = detailOf(details, result);
@@ -125,6 +137,12 @@ export function buildEstimationXlsx(input: EstimationXlsxInput): BuiltXlsx {
     const alpha = detail?.alpha ? formatAlpha(detail.alpha) : null;
     // Largo del tramo según el resultado (como en la consulta); si faltara, el del detalle de la ejecución.
     const observed = result.span_length ?? detail?.span?.length ?? null;
+    const comp = result.consumption_comparison;
+    const formattedComp = formatConsumptionComparison(comp, result.base_unit);
+    const consumedCell =
+      comp && (comp.state === 'IN_PROGRESS' || comp.state === 'CLOSED' || comp.state === 'ESTIMATE_ZERO') && comp.consumed_base !== null
+        ? figure(toPresentation(comp.consumed_base), result.presentation_unit).cell
+        : null;
     return [
       text(result.product.name, 'strong'),
       estimate.cell,
@@ -141,6 +159,10 @@ export function buildEstimationXlsx(input: EstimationXlsxInput): BuiltXlsx {
       text(METHOD_TEXT[result.method] ?? result.method),
       text(SPAN_COVERAGE_TEXT[result.coverage.status] ?? result.coverage.status, result.coverage.status === 'IDENTIFIED' ? 'ok' : 'warn'),
       refCell(result.product.product_ref),
+      formattedComp ? text([formattedComp.headline, formattedComp.detail].filter(Boolean).join(' · '), 'wrap') : null,
+      consumedCell,
+      comp?.outcome ? text(COMPARISON_OUTCOME_TEXT[comp.outcome]) : null,
+      comp?.progress_percent ? text(`${comp.progress_percent.replace('.', ',')} %`) : null,
     ];
   });
 
@@ -170,7 +192,7 @@ export function buildEstimationXlsx(input: EstimationXlsxInput): BuiltXlsx {
       title: `Resultados · ${results.target.name}`,
       note: 'Estimación (SES) y línea base (último consumo publicado) por producto, con su vigencia. Sin cifra = no hay estimación, no cero.',
       headers: resultHeaders,
-      widths: [30, 14, 14, 8, 20, 56, 16, 44, 8, 12, 20, 38, 30, 26, 38],
+      widths: [30, 14, 14, 8, 20, 56, 16, 44, 8, 12, 20, 38, 30, 26, 38, 36, 22, 24, 14],
       rows: resultRows,
       emptyText: 'Todavía no hay ninguna estimación para esta campaña. No se muestra ninguna cifra.',
     }),

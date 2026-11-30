@@ -160,6 +160,45 @@ export interface SealState {
   created?: boolean;
 }
 
+export interface TrendNeedRound {
+  product_ref: string;
+  product_name: string;
+  base_unit: BaseUnit;
+  presentation_unit: 'L' | 'KG';
+  round_version: number;
+  source: 'CALL_CLOSE' | 'CAMPAIGN_SEAL';
+  closed_call_ref: string | null;
+  closed_call_name: string | null;
+  status: CellStatus;
+  total_base: string | null;
+  recorded_at: string;
+}
+
+export interface TrendNeedTotal {
+  product_ref: string;
+  product_name: string;
+  base_unit: BaseUnit;
+  presentation_unit: 'L' | 'KG';
+  status: 'DISCLOSED' | 'RESTRICTED' | 'OVERFLOW';
+  total_base: string | null;
+}
+
+export interface TrendCallRequestLine {
+  product_ref: string;
+  product_name: string;
+  base_unit: BaseUnit;
+  presentation_unit: 'L' | 'KG';
+  visibility: 'VISIBLE' | 'PENDING_CONSENT' | 'RESTRICTED';
+  requested_total_base: string | null;
+}
+
+export interface TrendCallRequest {
+  call_ref: string;
+  call_name: string;
+  closed_at: string;
+  lines: TrendCallRequestLine[];
+}
+
 export interface TrendCampaign {
   campaign_ref: string;
   name: string;
@@ -167,6 +206,9 @@ export interface TrendCampaign {
   start_date: string;
   seal: SealRef | null;
   coverage: { linked_members: number; members_with_contribution: number; suppressed_cells: boolean } | null;
+  need_rounds?: TrendNeedRound[];
+  need_totals?: TrendNeedTotal[];
+  call_requests?: TrendCallRequest[];
 }
 
 export interface TrendPoint {

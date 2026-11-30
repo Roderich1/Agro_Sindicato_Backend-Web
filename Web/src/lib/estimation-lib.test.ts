@@ -104,7 +104,7 @@ describe('exportación de la consulta (#179, tercer criterio)', () => {
     expect(cover.text).toContain('INVIERNO: Temporada sintética');
     expect(cover.text).toContain('Vigencia evaluada el');
     const res = sheets.get('Resultados')!;
-    const header = Array.from({ length: 15 }, (_, i) => res.cells.get(`${String.fromCharCode(65 + i)}5`)?.value);
+    const header = Array.from({ length: 19 }, (_, i) => res.cells.get(`${String.fromCharCode(65 + i)}5`)?.value);
     expect(header).toEqual([
       'Producto',
       'Estimación',
@@ -121,9 +121,13 @@ describe('exportación de la consulta (#179, tercer criterio)', () => {
       'Método',
       'Cobertura del tramo',
       'Referencia del producto',
+      'Avance frente a la estimación',
+      'Consumo acumulado publicado',
+      'Resultado al cierre',
+      'Avance (%)',
     ]);
-    // Encabezados filtrables: el autofiltro cubre las 15 columnas y las 2 filas.
-    expect(res.xml.getElementsByTagName('autoFilter')[0]!.getAttribute('ref')).toBe('A5:O7');
+    // Encabezados filtrables: el autofiltro cubre las 19 columnas (A..O originales + P..S de comparación).
+    expect(res.xml.getElementsByTagName('autoFilter')[0]!.getAttribute('ref')).toBe('A5:S7');
     const herb = rowOf(res, 'Herbicida');
     const at = (col: string, row: number) => res.cells.get(`${col}${row}`)?.value ?? null;
     expect(at('O', herb)).toBe('p-1');

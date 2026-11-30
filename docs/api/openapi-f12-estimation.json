@@ -2255,6 +2255,9 @@
               "SOURCES_WITHDRAWN"
             ],
             "nullable": true
+          },
+          "consumption_comparison": {
+            "$ref": "#/components/schemas/ConsumptionComparison"
           }
         },
         "required": [
@@ -2644,6 +2647,9 @@
               "OUTDATED",
               "CURRENT"
             ]
+          },
+          "consumption_comparison": {
+            "$ref": "#/components/schemas/ConsumptionComparison"
           }
         },
         "required": [
@@ -3314,6 +3320,79 @@
           "contract_version",
           "items"
         ]
+      },
+      "ConsumptionComparison": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "IN_PROGRESS",
+              "CLOSED",
+              "PENDING",
+              "RESTRICTED",
+              "NOT_COMPARABLE",
+              "ESTIMATE_ZERO"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "BELOW",
+              "MET",
+              "EXCEEDED"
+            ],
+            "nullable": true
+          },
+          "consumed_base": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "nullable": true
+          },
+          "estimate_base": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,6})?$",
+            "nullable": true
+          },
+          "progress_percent": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9])?$",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "LIVE_SUMMARY",
+              "SEALED_CAMPAIGN",
+              "NONE"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "data_as_of": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "pending_changes": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "state",
+          "outcome",
+          "consumed_base",
+          "estimate_base",
+          "progress_percent",
+          "source",
+          "reason_code",
+          "data_as_of",
+          "pending_changes"
+        ],
+        "description": "Comparación entre el consumo acumulado publicado y la estimación de referencia (solo perfil institucional)."
       }
     }
   }

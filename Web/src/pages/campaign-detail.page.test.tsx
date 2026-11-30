@@ -10,7 +10,7 @@ import { collectiveService } from '../services/collective.service';
 import { CampaignDetailPage } from './campaign-detail.page';
 
 vi.mock('../services/collective.service', () => ({
-  collectiveService: { summary: vi.fn(), sealState: vi.fn(), seal: vi.fn(), proposals: vi.fn(), generateProposal: vi.fn() },
+  collectiveService: { summary: vi.fn(), sealState: vi.fn(), seal: vi.fn(), proposals: vi.fn(), generateProposal: vi.fn(), trends: vi.fn() },
 }));
 vi.mock('../services/campaigns.service', () => ({
   campaignsService: { list: vi.fn(), active: vi.fn(), create: vi.fn(), update: vi.fn(), open: vi.fn(), close: vi.fn() },
@@ -95,6 +95,33 @@ describe('Detalle de campaña', () => {
     show(fixtures.worst);
     await screen.findByTestId('coverage');
     expect(within(screen.getByTestId('general')).getAllByTestId('synthetic-badge')).toHaveLength(1);
+  });
+
+  it('muestra el total histórico autorizado y mantiene restringido el producto con una ronda oculta', async () => {
+    const urea = { product_ref: 'p-1', product_name: 'Urea', base_unit: 'G', presentation_unit: 'KG' } as const;
+    const salt = { product_ref: 'p-2', product_name: 'Sal mineral', base_unit: 'G', presentation_unit: 'KG' } as const;
+    const campaign = fixtures.worstClosedUnsealed;
+    vi.mocked(collectiveService.trends).mockResolvedValue({
+      contractVersion: 1,
+      disclosure: { mode: 'APPROVED', policy: 'F07-POL-02', approved: true, threshold: null },
+      projection_type: 'DECLARED_NEED',
+      notice: '',
+      series: [],
+      campaigns: [{
+        campaign_ref: campaign.selected, name: 'Campaña anterior', status: 'CERRADA',
+        start_date: '2026-10-01T00:00:00Z', seal: null, coverage: null,
+        need_totals: [
+          { ...urea, status: 'DISCLOSED', total_base: '80000' },
+          { ...salt, status: 'RESTRICTED', total_base: null },
+        ],
+      }],
+    });
+    show(campaign);
+
+    const history = await screen.findByTestId('detail-rounds');
+    expect(within(history).getByRole('heading', { name: 'Total declarado en la campaña por producto' })).toBeTruthy();
+    expect(within(within(history).getByText('Urea').closest('li')!).getByText(/80\s*KG/i)).toBeTruthy();
+    expect(within(within(history).getByText('Sal mineral').closest('li')!).getByText('Total restringido')).toBeTruthy();
   });
 
   it('cerrada anterior sin histórico: muestra su cobertura y estado sin acción de sellar', async () => {

@@ -893,6 +893,7 @@ describePostgres("F07 seal migration from the previous base", () => {
           productId: f.products.liquidA, baseUnit: "ML", status: "ACTIVE", quantityBase: 4200n, lastSequence: 1,
           headOperationId: randomUUID(), acceptedAt: new Date("2026-03-01T00:00:00.000Z"),
         },
+        select: { id: true },
       });
       const release = await db.collectiveRelease.create({
         data: {
@@ -907,9 +908,16 @@ describePostgres("F07 seal migration from the previous base", () => {
         JSON.stringify(
           {
             campaigns: await db.agriculturalCampaign.findMany({ orderBy: { id: "asc" } }),
-            contributions: await db.syncV1Contribution.findMany({ orderBy: { id: "asc" } }),
-            // E4: CollectiveRelease.policy is omitted (this base predates it; the dump compares the same columns).
-            releases: await db.collectiveRelease.findMany({ orderBy: { id: "asc" }, include: { items: true }, omit: { policy: true } }),
+            contributions: await db.syncV1Contribution.findMany({
+              orderBy: { id: "asc" },
+              omit: { validUntilDay: true, expiresAt: true, roundVersion: true, archivedByCallId: true, archivedAt: true },
+            }),
+            // E4: CollectiveRelease.policy and post-F07 roundVersion columns are omitted (this base predates them).
+            releases: await db.collectiveRelease.findMany({
+              orderBy: { id: "asc" },
+              include: { items: { omit: { roundVersion: true } } },
+              omit: { policy: true, roundVersion: true },
+            }),
           },
           (_k, v) => (typeof v === "bigint" ? v.toString() : v),
         );
