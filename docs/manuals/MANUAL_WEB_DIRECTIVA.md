@@ -5,7 +5,7 @@
 | Estado | **Manual actual** de la Directiva (composición final de cierre). **No hay despliegue institucional** ni datos reales |
 | Fecha de redacción | 2026-11-13 |
 | Versión descrita | Backend/Web `main` `200fe60` (código `0946d9f`). Contrato institucional v2 |
-| Revisión | 2026-11-14: textos, menú, guardas por rol y reglas comprobados contra Backend/Web `af449ba` (`main` `f64a4bb`), que añade a la Bitácora las cuentas, los roles, los nombres equivalentes y el catálogo (apartado 9) |
+| Revisión | 2026-11-14: textos, menú, guardas por rol y reglas comprobados contra Backend/Web `af449ba` (`main` `f64a4bb`), que añade a la Bitácora las cuentas, los roles, los nombres equivalentes y el catálogo (apartado 9). **2026-12-01 (F11-REL-04):** contrastado con Backend/Web `main` `6a33e6b` (PRs `#233–#242`: detalle de campañas y Excel de reparto, paginación/filtros de Bitácora, distribución en 2 columnas de «Por identificar», ordenación/vigencia por ronda y reinicio de necesidades, avance frente a estimación y actualización automática Web); se conservan las marcas originales de verificación y límites visuales |
 | Cómo se obtuvieron los textos | Los textos entre comillas («…») se copiaron de `Web/src` en `0946d9f` y se volvieron a buscar en `Web/src` de `af449ba` |
 | Sustituye a | La Parte II de [`F11_MANUAL_USUARIO.md`](F11_MANUAL_USUARIO.md) (histórico) |
 | Manuales relacionados | [Administración](MANUAL_WEB_ADMINISTRACION.md) (todo lo de este manual, más el detalle autorizado, la sustitución y los usuarios) · [Agricultor](MANUAL_AGRICULTOR.md) · [Técnico](MANUAL_TECNICO_INSTALACION.md) · [Índice](README.md) |

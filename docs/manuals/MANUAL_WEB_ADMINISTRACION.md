@@ -5,7 +5,7 @@
 | Estado | **Manual actual** de la Administración (composición final de cierre). **No hay despliegue institucional** ni datos reales |
 | Fecha de redacción | 2026-11-13 |
 | Versión descrita | Backend/Web `main` `200fe60` (código `0946d9f`) |
-| Revisión | 2026-11-14: textos, menú, guardas por rol y reglas comprobados contra Backend/Web `af449ba` (`main` `f64a4bb`), que registra en la Bitácora los cambios de cuentas y roles (apartados 4 y 5) |
+| Revisión | 2026-11-14: textos, menú, guardas por rol y reglas comprobados contra Backend/Web `af449ba` (`main` `f64a4bb`), que registra en la Bitácora los cambios de cuentas y roles (apartados 4 y 5). **2026-12-01 (F11-REL-04):** contrastado con Backend/Web `main` `6a33e6b` (PR `#235` paginación y filtros de Bitácora, `#236` «Por identificar», `#238/#239` vigencia por ronda y estimación, `#241` actualización automática Web), conservando sin cambios las marcas originales de verificación |
 | Cómo se obtuvieron los textos | Copiados de `Web/src` en `0946d9f` y vueltos a buscar en `Web/src` de `af449ba` |
 | Relación con el manual de la Directiva | La Administración (rol «Administrador») ejerce **todas las funciones de la Directiva**: resumen, cobertura, borrador, convocatorias, catálogo, histórico, campañas, bitácora y Excel. Están en el [manual de la Directiva](MANUAL_WEB_DIRECTIVA.md) y no se repiten aquí. Este manual describe sólo lo que **añade** la Administración |
 | Manuales relacionados | [Agricultor](MANUAL_AGRICULTOR.md) · [Técnico](MANUAL_TECNICO_INSTALACION.md) · [Índice](README.md) |

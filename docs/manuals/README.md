@@ -2,7 +2,7 @@
 
 ## Manuales actuales (úselos)
 
-Manuales de la composición final de cierre, redactados el 2026-11-13 sobre Backend/Web `main` `200fe60` (código `0946d9f`) y Mobile `main` `34e9926` (código `aeeb4f0`, esquema SQLite 20, contrato del agricultor 4). **Revisados el 2026-11-14** contra el código de Backend/Web `af449ba` (`main` `a8b6504`) y de Mobile `65e1004`: textos de pantalla, menú y guardas por rol, y reglas vigentes.
+Manuales de la composición final de cierre, redactados el 2026-11-13 sobre Backend/Web `main` `200fe60` (código `0946d9f`) y Mobile `main` `34e9926` (código `aeeb4f0`, esquema SQLite 20, contrato del agricultor 4). **Revisados el 2026-11-14** contra el código de Backend/Web `af449ba` (`main` `a8b6504`) y de Mobile `65e1004`: textos de pantalla, menú y guardas por rol, y reglas vigentes. **Actualización del 2026-12-01 (F11-REL-04/05):** incorporan notas de los incrementos hasta Backend/Web `main` `6a33e6b` (vigencia por ronda, avance frente a estimación, Bitácora paginada, «Por identificar» equilibrado, actualización automática Web y `SEC-DEP-01`) y Mobile `main` `fc3593b` (PIN opcional y republicación de necesidades por ronda), manteniendo intactas las marcas de verificación y límites declarados.
 
 | Manual | Para quién | Contenido |
 |---|---|---|
