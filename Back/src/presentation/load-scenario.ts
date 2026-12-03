@@ -23,7 +23,7 @@ import {
 } from "./scenario";
 
 type Tx = Prisma.TransactionClient;
-export type Credential = { email: string; role: UserRole; password: string };
+export type Credential = { name: string; email: string; role: UserRole; password: string };
 type Farmer = AuthenticatedPrincipal & { sessionId: string; registrationId: string };
 
 /** Wait for each application operation before starting the next one on the same transaction. */
@@ -35,11 +35,10 @@ async function inOrder<T, Result>(items: readonly T[], run: (item: T, index: num
   return results;
 }
 
-export async function newAccounts() {
-  return Promise.all(accounts.map(async (account) => {
-    const password = randomBytes(24).toString("base64url");
-    return { ...account, password, passwordHash: await hash(password, 12) };
-  }));
+export async function newAccounts(password: string) {
+  return Promise.all(accounts.map(async (account) => ({
+    ...account, password, passwordHash: await hash(password, 12),
+  })));
 }
 
 /** Existing application transactions share the encompassing, all-or-nothing installation transaction. */
@@ -86,6 +85,7 @@ async function retireFixtureSessions(tx: Tx, sessions: Farmer[]) {
 async function publish(
   push: PushOperationUseCase, farmer: Farmer, campaign: string, product: { id: string; baseUnit: "ML" | "G" },
   type: SyncV1Envelope["projectionType"], quantity: number | null, predecessor: string | null = null,
+  validUntil?: string,
 ) {
   const operationId = randomUUID();
   const result = await push.execute(farmer, {
@@ -97,6 +97,7 @@ async function publish(
     payload: {
       campaign_ref: campaign, product_ref: product.id, base_unit: product.baseUnit,
       quantity_base: quantity === null ? null : String(quantity),
+      ...(validUntil ? { valid_until: validUntil, round_version: 1 } : {}),
     },
   });
   if (result.outcome !== "APPLIED") throw new Error(`La carga recibió un acuse inesperado: ${result.code}.`);
@@ -129,7 +130,7 @@ export async function loadScenario(tx: Tx, slug: string, reference: Date, users:
   const participants = new FarmerParticipationUseCase(db, clock);
   const classification = new EstimationClassificationsUseCase(db);
   const season = await classification.createSeason(director, {
-    key: "Ciclo anual", definition: "Ventana agrícola anual de la misma duración y época del calendario.", durationDays: SEASON_DAYS,
+    key: "Verano", definition: "Ventana agrícola de 90 días que comienza el 1 de diciembre.", durationDays: SEASON_DAYS,
   });
   const push = new PushOperationUseCase(db, sync);
   const periods = campaignPeriods(reference);
@@ -140,7 +141,13 @@ export async function loadScenario(tx: Tx, slug: string, reference: Date, users:
     await campaigns.openCampaign(tenantId, director.sub, director.role, c.id);
     let withdrawalHead: string | undefined;
     await inOrder(figures(index), async (spec) => {
-      const operation = await publish(push, sessions[spec.farmer], c.id, catalog[spec.product], spec.projectionType, spec.base);
+      const validUntil = !period.historical && spec.projectionType === "DECLARED_NEED"
+        ? new Date(Math.min(
+          daysFrom(reference, 15 + spec.farmer).getTime(),
+          period.estimatedEndDate.getTime(),
+        )).toISOString().slice(0, 10)
+        : undefined;
+      const operation = await publish(push, sessions[spec.farmer], c.id, catalog[spec.product], spec.projectionType, spec.base, null, validUntil);
       if (index === 1 && spec.product === 4 && spec.farmer === 0 && spec.projectionType === "CONSUMPTION_TOTAL") withdrawalHead = operation;
     });
     const call = await seedCalls(calls, participants, { actor, admin, campaign: c.id, index, catalog, farmers, deadline });
@@ -168,9 +175,11 @@ export async function loadScenario(tx: Tx, slug: string, reference: Date, users:
   await retireFixtureSessions(tx, sessions);
   const estimation = new EstimationJobsUseCase(db, new EstimationConfig(new ConfigService()), mode);
   const queued = await estimation.request(director, { requestId: randomUUID(), targetCampaignId: review.at(-1)!.id });
+  const fixtureConsentDecisions = await tx.jointPurchaseConsentDecision.count({ where: { call: { tenantId } } });
   return { tenant, report: {
     dataset: DATASET, source: "FICTIONAL_PRESENTATION", referenceDate: reference.toISOString().slice(0, 10),
     accounts: { ADMINISTRADOR: 1, DIRECTIVA: 2, AGRICULTOR: 24 }, products: catalog.length,
+    fixtureConsentDecisions,
     freshMobileAccount: mobileAccount.email, campaigns: review, estimationJob: queued.job.job_ref,
   } };
 }
@@ -188,7 +197,7 @@ async function seedCalls(
     products: productIndexes.map((product) => ({ product_ref: catalog[product].id })),
   });
   if (index === 0) {
-    const call = await draft("Insumos de nutrición foliar", [0, 3]);
+    const call = await draft("Insumos foliares y aceite agrícola", [0, 2]);
     await calls.open(manage, call.call_id, { confirmed: true });
     await confirmRequests(participation, call.call_id, farmers.slice(0, 7), catalog[0].id);
     await participation.withdraw(farmers[6], call.call_id, { operation_id: randomUUID(), sequence: 2 });
@@ -217,11 +226,5 @@ async function confirmRequests(participation: FarmerParticipationUseCase, call: 
       consent: { version: "CONV-4", accepted_at: new Date().toISOString() },
       lines: [{ product_ref: product, quantity_base: String(4500 + index * 750) }],
     });
-    if (index % 3 === 1) {
-      await participation.decideConsent(farmer, call, {
-        operation_id: randomUUID(), sequence: 1, scope: "TOTALS_ONLY",
-        consent: { version: "CONV-4", decided_at: new Date().toISOString() },
-      });
-    }
   });
 }

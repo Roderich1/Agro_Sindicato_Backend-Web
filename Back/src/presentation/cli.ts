@@ -4,7 +4,7 @@ import { open } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { parseArgs } from "node:util";
 import { configuredSync, loadScenario, newAccounts, type Credential } from "./load-scenario";
-import { accounts, campaignPeriods, DATASET, DAY_MS, products, TENANT_NAME } from "./scenario";
+import { accounts, campaignPeriods, DATASET, DAY_MS, figures, products, TENANT_NAME } from "./scenario";
 
 type Tx = Prisma.TransactionClient;
 class LoadError extends Error {}
@@ -16,7 +16,7 @@ function selection() {
     credentials: { type: "string" }, help: { type: "boolean" },
   } });
   if (values.help) {
-    console.log("presentation:load -- --installation ID --database agrocuentas_presentacion_ID --tenant SLUG --reference YYYY-MM-DD [--apply --credentials /ruta/local/valle-claro.presentation-credentials.json]");
+    console.log("presentation:load -- --installation ID --database agrocuentas_presentacion_ID --tenant SLUG --reference YYYY-MM-DD [--apply --credentials /ruta/local/limoncitos.presentation-credentials.json]");
     return null;
   }
   const { installation, database, tenant, reference, apply, credentials } = values;
@@ -113,7 +113,15 @@ async function main() {
       console.log(JSON.stringify({
         status: "plan", dataset: DATASET, installation: target.installation, database: target.database,
         tenant: { slug: target.tenant, name: TENANT_NAME }, reference: target.referenceDate.toISOString().slice(0, 10),
-        accounts: accounts.length, products: products.length, campaigns: campaignPeriods(target.referenceDate), calls: 4,
+        before: { accounts: 0, products: 0, campaigns: 0, calls: 0 },
+        after: {
+          accounts: accounts.length, products: products.length, calls: 4,
+          campaigns: campaignPeriods(target.referenceDate).map((period, index) => ({
+            ...period,
+            declaredNeeds: figures(index).filter((spec) => spec.projectionType === "DECLARED_NEED").length,
+            activeConsumption: figures(index).filter((spec) => spec.projectionType === "CONSUMPTION_TOTAL").length - Number(index === 1),
+          })),
+        },
       }, null, 2));
       return;
     }
@@ -121,8 +129,17 @@ async function main() {
     if (target.referenceDate.getTime() > now || now - target.referenceDate.getTime() >= 13 * DAY_MS) {
       throw new LoadError("Para conservar plazos utilizables, elija la fecha actual o una fecha de los últimos 12 días.");
     }
+    const current = campaignPeriods(target.referenceDate).at(-1)!;
+    if (target.referenceDate.getTime() + DAY_MS <= current.startDate.getTime() ||
+        target.referenceDate.getTime() + 14 * DAY_MS >= current.estimatedEndDate.getTime()) {
+      throw new LoadError("La referencia debe pertenecer a la campaña de verano y dejar al menos catorce días antes de su fin.");
+    }
+    const password = process.env.PRESENTATION_ACCOUNT_PASSWORD;
+    if (!password || password.length < 6 || Buffer.byteLength(password, "utf8") > 72) {
+      throw new LoadError("Configure PRESENTATION_ACCOUNT_PASSWORD en privado (mínimo seis caracteres y máximo 72 bytes).");
+    }
     const sync = configuredSync();
-    const users = await newAccounts();
+    const users = await newAccounts(password);
     const loaded = await db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('agrocuentas.presentation.installation', 0))`;
       await tx.$executeRaw`LOCK TABLE "Tenant" IN SHARE ROW EXCLUSIVE MODE`;
@@ -133,7 +150,7 @@ async function main() {
         id: 1, installation: target.installation, databaseName: target.database, tenantId: tenant.id, tenantSlug: target.tenant,
         dataset: DATASET, referenceDate: target.referenceDate, manifest: report,
       } });
-      await writeCredentials(target.credentials!, target, users.map(({ email, role, password }) => ({ email, role, password })));
+      await writeCredentials(target.credentials!, target, users.map(({ name, email, role, password }) => ({ name, email, role, password })));
       return { status: "loaded", report };
     }, { maxWait: 15_000, timeout: 120_000 });
     console.log(JSON.stringify(loaded, null, 2));
