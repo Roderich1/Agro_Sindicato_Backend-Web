@@ -1,39 +1,44 @@
 import type { SyncV1ProjectionType, UserRole } from "@prisma/client";
 
-export const DATASET = "valle-claro-v1";
-export const EMAIL_DOMAIN = "valle-claro.example.invalid";
-export const TENANT_NAME = "Asociación Valle Claro";
+export const DATASET = "limoncitos-temporadas-v1";
+export const EMAIL_DOMAIN = "agrocuentas.limoncitos";
+export const TENANT_NAME = "Asociación Limoncitos";
 export const DAY_MS = 86_400_000;
 export const SEASON_DAYS = 90;
+export const seasons = [
+  { key: "Invierno", startMonth: 5, definition: "Ventana agrícola de 90 días que comienza el 1 de junio." },
+  { key: "Verano", startMonth: 11, definition: "Ventana agrícola de 90 días que comienza el 1 de diciembre." },
+] as const;
+type Season = typeof seasons[number]["key"];
 
 const people = [
-  ["Elena Rojas", "elena.rojas", "ADMINISTRADOR"],
-  ["Mario Quiroga", "mario.quiroga", "DIRECTIVA"],
-  ["Inés Salvatierra", "ines.salvatierra", "DIRECTIVA"],
-  ["Alba Méndez", "alba.mendez", "AGRICULTOR"],
-  ["Julián Paredes", "julian.paredes", "AGRICULTOR"],
-  ["Teresa Arias", "teresa.arias", "AGRICULTOR"],
-  ["Simón Barrera", "simon.barrera", "AGRICULTOR"],
-  ["Daniela Vargas", "daniela.vargas", "AGRICULTOR"],
-  ["Hugo Vílchez", "hugo.vilchez", "AGRICULTOR"],
-  ["Lidia Coronel", "lidia.coronel", "AGRICULTOR"],
-  ["Iván Céspedes", "ivan.cespedes", "AGRICULTOR"],
-  ["Rocío Soria", "rocio.soria", "AGRICULTOR"],
-  ["Nora Ibáñez", "nora.ibanez", "AGRICULTOR"],
-  ["Mateo Serrano", "mateo.serrano", "AGRICULTOR"],
-  ["Clara Andrada", "clara.andrada", "AGRICULTOR"],
-  ["Rafael Calle", "rafael.calle", "AGRICULTOR"],
-  ["Marta Gálvez", "marta.galvez", "AGRICULTOR"],
-  ["Darío Pino", "dario.pino", "AGRICULTOR"],
-  ["Olga Pereyra", "olga.pereyra", "AGRICULTOR"],
-  ["Lucas Ayala", "lucas.ayala", "AGRICULTOR"],
-  ["Sandra Iriarte", "sandra.iriarte", "AGRICULTOR"],
-  ["Emilio Palma", "emilio.palma", "AGRICULTOR"],
-  ["Julia Rivero", "julia.rivero", "AGRICULTOR"],
-  ["Marcos Linares", "marcos.linares", "AGRICULTOR"],
-  ["Alicia Crespo", "alicia.crespo", "AGRICULTOR"],
-  ["Víctor Duarte", "victor.duarte", "AGRICULTOR"],
-  ["Irene Robles", "irene.robles", "AGRICULTOR"],
+  ["Antonia Salas", "administracion", "ADMINISTRADOR"],
+  ["Ramiro Cárdenas", "directiva.uno", "DIRECTIVA"],
+  ["Beatriz Célleri", "directiva.dos", "DIRECTIVA"],
+  ["Marcos Cárdenas", "marcos.cardenas", "AGRICULTOR"],
+  ["Érika Vargas", "erika.vargas", "AGRICULTOR"],
+  ["Pedro Tórrez", "pedro.torrez", "AGRICULTOR"],
+  ["Lorena Gutiérrez", "lorena.gutierrez", "AGRICULTOR"],
+  ["Alberto Rocha", "alberto.rocha", "AGRICULTOR"],
+  ["Rosa Mercado", "rosa.mercado", "AGRICULTOR"],
+  ["Felipe Pantoja", "felipe.pantoja", "AGRICULTOR"],
+  ["Cecilia Suárez", "cecilia.suarez", "AGRICULTOR"],
+  ["Óscar Valencia", "oscar.valencia", "AGRICULTOR"],
+  ["Norma Rivas", "norma.rivas", "AGRICULTOR"],
+  ["Miguel Rocha", "miguel.rocha", "AGRICULTOR"],
+  ["Elisa Cardozo", "elisa.cardozo", "AGRICULTOR"],
+  ["Ángel Céspedes", "angel.cespedes", "AGRICULTOR"],
+  ["Mónica Roca", "monica.roca", "AGRICULTOR"],
+  ["Diego Melgar", "diego.melgar", "AGRICULTOR"],
+  ["Gloria Parada", "gloria.parada", "AGRICULTOR"],
+  ["David Molina", "david.molina", "AGRICULTOR"],
+  ["Natalia Arteaga", "natalia.arteaga", "AGRICULTOR"],
+  ["Jorge Ricaldi", "jorge.ricaldi", "AGRICULTOR"],
+  ["Paula Ugarte", "paula.ugarte", "AGRICULTOR"],
+  ["José Vaca", "jose.vaca", "AGRICULTOR"],
+  ["Sara Aguilera", "sara.aguilera", "AGRICULTOR"],
+  ["Bruno Montenegro", "bruno.montenegro", "AGRICULTOR"],
+  ["Lucía Soliz", "lucia.soliz", "AGRICULTOR"],
 ] as const satisfies ReadonlyArray<readonly [string, string, UserRole]>;
 
 export const accounts = people.map(([name, address, role]) => ({ name, email: `${address}@${EMAIL_DOMAIN}`, role }));
@@ -64,36 +69,43 @@ export function daysFrom(day: Date, days: number): Date {
 }
 
 export function campaignPeriods(reference: Date) {
-  const current = daysFrom(reference, -21);
-  return Array.from({ length: 5 }, (_, index) => {
-    // Same annual window, including a leap-day reference.
-    const year = current.getUTCFullYear() - (4 - index);
-    const month = current.getUTCMonth();
-    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-    const startDate = new Date(Date.UTC(year, month, Math.min(current.getUTCDate(), lastDay), 12));
-    return { name: `Ciclo agrícola ${year}`, startDate, estimatedEndDate: daysFrom(startDate, SEASON_DAYS - 1), historical: index < 4 };
-  });
+  const latestStart = reference.getUTCMonth() === 11 ? reference.getUTCFullYear() : reference.getUTCFullYear() - 1;
+  return Array.from({ length: 5 }, (_, yearIndex) => {
+    const year = latestStart - (4 - yearIndex);
+    return seasons.map(({ key, startMonth }) => {
+      const startDate = new Date(Date.UTC(year, startMonth, 1, 12));
+      return {
+        name: `Campaña ${key} ${year}`,
+        season: key,
+        yearIndex,
+        startDate,
+        estimatedEndDate: daysFrom(startDate, SEASON_DAYS - 1),
+        historical: key === "Invierno" || yearIndex < 4,
+      };
+    });
+  }).flat();
 }
 
 /** Integers in mL/g. A missing spec means no operation, and an explicit zero stays a real operation. */
-export function figures(campaign: number) {
+export function figures(campaign: number, season: Season) {
+  const winter = Number(season === "Invierno");
   const rows: { farmer: number; product: number; projectionType: SyncV1ProjectionType; base: number }[] = [];
   for (let farmer = 0; farmer < 23; farmer++) {
     for (let product = 0; product < products.length; product++) {
       const alwaysComparable = product < 2 && farmer < 4 + campaign;
-      const variable = product >= 5 && (product + farmer * 3 + campaign * 2) % 11 === 0;
+      const variable = product >= 5 && (product + farmer * 3 + campaign * 2 + winter * 3) % 11 === 0;
       if (alwaysComparable || variable) {
         rows.push({ farmer, product, projectionType: "CONSUMPTION_TOTAL",
-          base: 1500 + farmer * 125 + product * 250 + campaign * 375 });
+          base: 1250 + ((farmer * 13 + product * 7 + winter * 5) % 19) * 250 + campaign * 400 });
       }
-      if (product > 2 && (farmer * 2 + product + campaign) % 9 === 0) {
+      if (product > 2 && (farmer * 2 + product + campaign + winter * 2) % 9 === 0) {
         rows.push({ farmer, product, projectionType: "DECLARED_NEED",
-          base: 2250 + farmer * 100 + product * 500 + campaign * 250 });
+          base: 1750 + ((farmer * 7 + product * 11 + campaign * 3 + winter * 7) % 41) * 250 });
       }
     }
   }
   if (campaign !== 3) rows.push({ farmer: 0, product: 2, projectionType: "CONSUMPTION_TOTAL", base: 0 });
-  if (campaign === 1) rows.push({ farmer: 0, product: 4, projectionType: "CONSUMPTION_TOTAL", base: 1750 });
+  if (season === "Verano" && campaign === 1) rows.push({ farmer: 0, product: 4, projectionType: "CONSUMPTION_TOTAL", base: 1750 });
   if (campaign === 4) rows.push({ farmer: 1, product: 0, projectionType: "DECLARED_NEED", base: 0 });
   return rows;
 }
