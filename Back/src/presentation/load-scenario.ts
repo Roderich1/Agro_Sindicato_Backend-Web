@@ -19,7 +19,7 @@ import { SyncV1Config } from "../modules/sync-v1/application/sync-v1-config";
 import type { SyncV1Envelope } from "../modules/sync-v1/domain/envelope";
 import type { PrismaService } from "../shared/infrastructure/persistence/prisma/prisma.service";
 import {
-  accounts, campaignPeriods, DATASET, daysFrom, figures, mobileAccount, products, SEASON_DAYS, TENANT_NAME,
+  accounts, campaignPeriods, DATASET, daysFrom, figures, mobileAccount, products, SEASON_DAYS, seasons, TENANT_NAME,
 } from "./scenario";
 
 type Tx = Prisma.TransactionClient;
@@ -129,18 +129,20 @@ export async function loadScenario(tx: Tx, slug: string, reference: Date, users:
   const calls = new InstitutionalCallsUseCase(db, mode, new CallClosingService(db, clock), clock);
   const participants = new FarmerParticipationUseCase(db, clock);
   const classification = new EstimationClassificationsUseCase(db);
-  const season = await classification.createSeason(director, {
-    key: "Verano", definition: "Ventana agrícola de 90 días que comienza el 1 de diciembre.", durationDays: SEASON_DAYS,
-  });
+  const seasonReferences = new Map(await inOrder(seasons, async ({ key, definition }) => {
+    const created = await classification.createSeason(director, { key, definition, durationDays: SEASON_DAYS });
+    return [key, created.season.season_ref] as const;
+  }));
   const push = new PushOperationUseCase(db, sync);
   const periods = campaignPeriods(reference);
   const deadline = daysFrom(reference, 14).toISOString();
   // There can be only one open campaign. Finish and seal each historical one before opening the next.
-  const review = await inOrder(periods, async (period, index) => {
+  const review = await inOrder(periods, async (period) => {
+    const { yearIndex, season } = period;
     const c = await campaigns.createCampaign(tenantId, admin.sub, admin.role, period);
     await campaigns.openCampaign(tenantId, director.sub, director.role, c.id);
     let withdrawalHead: string | undefined;
-    await inOrder(figures(index), async (spec) => {
+    await inOrder(figures(yearIndex, season), async (spec) => {
       const validUntil = !period.historical && spec.projectionType === "DECLARED_NEED"
         ? new Date(Math.min(
           daysFrom(reference, 15 + spec.farmer).getTime(),
@@ -148,12 +150,14 @@ export async function loadScenario(tx: Tx, slug: string, reference: Date, users:
         )).toISOString().slice(0, 10)
         : undefined;
       const operation = await publish(push, sessions[spec.farmer], c.id, catalog[spec.product], spec.projectionType, spec.base, null, validUntil);
-      if (index === 1 && spec.product === 4 && spec.farmer === 0 && spec.projectionType === "CONSUMPTION_TOTAL") withdrawalHead = operation;
+      if (season === "Verano" && yearIndex === 1 && spec.product === 4 && spec.farmer === 0 && spec.projectionType === "CONSUMPTION_TOTAL") withdrawalHead = operation;
     });
-    const call = await seedCalls(calls, participants, { actor, admin, campaign: c.id, index, catalog, farmers, deadline });
+    const call = season === "Verano"
+      ? await seedCalls(calls, participants, { actor, admin, campaign: c.id, index: yearIndex, catalog, farmers, deadline })
+      : 0;
     if (period.historical) await campaigns.closeCampaign(tenantId, director.sub, director.role, c.id);
     if (withdrawalHead) await publish(push, sessions[0], c.id, catalog[4], "CONSUMPTION_TOTAL", null, withdrawalHead);
-    await classification.classify(director, { campaignId: c.id, seasonId: season.season.season_ref });
+    await classification.classify(director, { campaignId: c.id, seasonId: seasonReferences.get(season)! });
     const view = await summary.execute(tenantId, c.id);
     const published = view.cells.filter((cell) => cell.status === "DISCLOSED");
     const records = await tx.syncV1Contribution.groupBy({ by: ["projectionType", "status"], where: { tenantId, campaignId: c.id }, _count: true });
@@ -162,7 +166,7 @@ export async function loadScenario(tx: Tx, slug: string, reference: Date, users:
       select: { id: true, name: true, status: true, _count: { select: { participations: true } } },
     });
     return {
-      id: c.id, name: c.name, start: period.startDate.toISOString().slice(0, 10),
+      id: c.id, name: c.name, season, start: period.startDate.toISOString().slice(0, 10),
       estimatedEnd: period.estimatedEndDate.toISOString().slice(0, 10), status: view.campaign.status,
       historicalVersion: view.seal?.version ?? null, coverage: view.coverage,
       contributions: records, publishedNeedCells: published.filter((cell) => cell.projection_type === "DECLARED_NEED").length,

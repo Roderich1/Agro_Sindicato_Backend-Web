@@ -116,11 +116,15 @@ async function main() {
         before: { accounts: 0, products: 0, campaigns: 0, calls: 0 },
         after: {
           accounts: accounts.length, products: products.length, calls: 4,
-          campaigns: campaignPeriods(target.referenceDate).map((period, index) => ({
-            ...period,
-            declaredNeeds: figures(index).filter((spec) => spec.projectionType === "DECLARED_NEED").length,
-            activeConsumption: figures(index).filter((spec) => spec.projectionType === "CONSUMPTION_TOTAL").length - Number(index === 1),
-          })),
+          campaigns: campaignPeriods(target.referenceDate).map(({ yearIndex, ...period }) => {
+            const rows = figures(yearIndex, period.season);
+            return {
+              ...period,
+              declaredNeeds: rows.filter((spec) => spec.projectionType === "DECLARED_NEED").length,
+              activeConsumption: rows.filter((spec) => spec.projectionType === "CONSUMPTION_TOTAL").length
+                - Number(period.season === "Verano" && yearIndex === 1),
+            };
+          }),
         },
       }, null, 2));
       return;
