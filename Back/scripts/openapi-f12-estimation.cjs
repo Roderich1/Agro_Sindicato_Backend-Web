@@ -249,7 +249,7 @@ for (const model of models) {
 // (orden de openapi:check).
 const stage = spec.info["x-implementation-status"];
 const implemented = Object.entries(generated.paths)
-  .filter(([path]) => path.startsWith("/api/v1/estimation"))
+  .filter(([path]) => path.startsWith("/api/v1/estimation/"))
   .flatMap(([path, methods]) => Object.keys(methods).map((method) => `${method.toUpperCase()} ${path}`))
   .sort();
 if (stage === "SPECIFIED_NOT_IMPLEMENTED") {

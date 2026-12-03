@@ -72,3 +72,5 @@ Los commits, issues, PR y evidencias anteriores no se reescriben. Una referencia
 - Cualquier método distinto de SES/naive, o cualquier variable externa, exige una ADR nueva.
 - La estimación sigue sujeta a la política de divulgación y a los permisos vigentes (contrato §2 y §4.2). Entregarla al Agricultor con datos reales exige que la política institucional (F07-POL-01, #107, dentro de las decisiones institucionales de GOV-02, #185) contemple esa proyección (EST-D-05).
 - Esta ADR **no** declara implementado nada. El estado de cada pieza está en el contrato §12.
+
+El [ADR-005](ADR-005-random-forest-experimental.md) documenta el candidato para evaluación aislada. La decisión operativa de ADR-004 se mantiene.

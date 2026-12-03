@@ -9,6 +9,8 @@ import { EstimationJobsUseCase } from "./application/estimation-jobs.use-case";
 import { EstimationReadsUseCase } from "./application/estimation-reads.use-case";
 import { EstimationWorker } from "./application/estimation-worker";
 import { ProposalEstimationReferenceUseCase } from "./application/proposal-reference.use-case";
+import { ExperimentalEstimationController } from "./experimental/experimental-estimation.controller";
+import { ExperimentalEstimationUseCase } from "./experimental/experimental-estimation.use-case";
 
 /**
  * F12 estimation (INT-09, F12_EST_01_ESTIMATION_CONTRACT.md):
@@ -28,7 +30,7 @@ import { ProposalEstimationReferenceUseCase } from "./application/proposal-refer
  */
 @Module({
   imports: [CollectiveModule],
-  controllers: [EstimationController, ProposalEstimationReferenceController],
+  controllers: [EstimationController, ProposalEstimationReferenceController, ExperimentalEstimationController],
   providers: [
     ConsumptionSeriesUseCase,
     EstimationConfig,
@@ -37,6 +39,7 @@ import { ProposalEstimationReferenceUseCase } from "./application/proposal-refer
     EstimationClassificationsUseCase,
     EstimationWorker,
     ProposalEstimationReferenceUseCase,
+    ExperimentalEstimationUseCase,
   ],
   exports: [ConsumptionSeriesUseCase, EstimationJobsUseCase, EstimationReadsUseCase],
 })

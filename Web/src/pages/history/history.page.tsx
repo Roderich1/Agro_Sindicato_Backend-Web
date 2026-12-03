@@ -1,10 +1,14 @@
-import { useSearchParams } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../app/shell/app-shell';
 import { SegmentedControl } from '../../components/ui';
 import { CollectiveTrendsView } from './collective-trends.page';
 import { EstimationView } from '../estimation/estimation.page';
 
 type View = 'tendencias' | 'estimacion';
+
+const experimentEnabled = import.meta.env.DEV && import.meta.env.VITE_ESTIMATION_EXPERIMENT === 'enabled';
+const Experiment = lazy(() => import('../estimation/experimental-estimation.page').then((module) => ({ default: module.ExperimentalEstimationView })));
 
 const VIEWS: { value: View; label: string }[] = [
   { value: 'tendencias', label: 'Histórico de campañas' },
@@ -27,6 +31,7 @@ const VIEWS: { value: View; label: string }[] = [
 export function HistoryPage() {
   const [params, setParams] = useSearchParams();
   const view: View = params.get('vista') === 'estimacion' ? 'estimacion' : 'tendencias';
+  const experiment = experimentEnabled && params.get('vista') === 'experimental';
   const choose = (next: View) =>
     setParams((prev) => {
       const query = new URLSearchParams(prev);
@@ -36,10 +41,17 @@ export function HistoryPage() {
   return (
     <AppShell title="Histórico y estimaciones" section="Colectivo">
       <div className="space-y-5">
-        <div className="lg:hidden">
+        {experimentEnabled && (
+          <Link className="font-semibold underline" to={experiment ? '?vista=estimacion' : '?vista=experimental'}>
+            {experiment ? 'Volver a estimación del consumo' : 'Abrir estimación experimental'}
+          </Link>
+        )}
+        {!experiment && <div className="lg:hidden">
           <SegmentedControl label="Vista" hideLabel testId="history-view" options={VIEWS} value={view} onChange={choose} />
-        </div>
-        {view === 'tendencias' ? <CollectiveTrendsView /> : <EstimationView />}
+        </div>}
+        {experiment
+          ? <Suspense fallback={<p role="status">Cargando…</p>}><Experiment /></Suspense>
+          : view === 'tendencias' ? <CollectiveTrendsView /> : <EstimationView />}
       </div>
     </AppShell>
   );

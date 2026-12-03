@@ -9660,6 +9660,76 @@
         ]
       }
     },
+    "/api/v1/estimation-experimental/synthetic": {
+      "get": {
+        "operationId": "ExperimentalEstimationController_synthetic",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Configuración, resultados por corte, disponibilidad, MAE y WAPE por serie sintética."
+          },
+          "401": {
+            "description": "Sesión requerida."
+          },
+          "403": {
+            "description": "Acceso institucional requerido."
+          },
+          "404": {
+            "description": "Experimento deshabilitado."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Evaluación sintética experimental de Random Forest, SES y naïve por origen rodante",
+        "tags": [
+          "estimation-experimental"
+        ]
+      }
+    },
+    "/api/v1/estimation-experimental/campaigns/{campaignId}": {
+      "get": {
+        "operationId": "ExperimentalEstimationController_inventory",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fuentes colectivas autorizadas, elegibilidad y comparación prospectiva si corresponde."
+          },
+          "401": {
+            "description": "Sesión requerida."
+          },
+          "403": {
+            "description": "Acceso institucional requerido."
+          },
+          "404": {
+            "description": "Experimento deshabilitado o campaña inexistente para la sesión."
+          },
+          "409": {
+            "description": "Campaña sin clasificación, divulgación pendiente o alcance experimental excedido."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inventario experimental de las fuentes del sindicato para una campaña",
+        "tags": [
+          "estimation-experimental"
+        ]
+      }
+    },
     "/api/v1/collective/proposals/{proposalId}/estimation-link": {
       "get": {
         "operationId": "ProposalEstimationLinkController_view",
