@@ -2,7 +2,7 @@ import type { SyncV1ProjectionType, UserRole } from "@prisma/client";
 
 export const DATASET = "limoncitos-temporadas-v1";
 export const EMAIL_DOMAIN = "agrocuentas.limoncitos";
-export const TENANT_NAME = "Sindicato Agrario Limoncitos";
+export const TENANT_NAME = "Asociación Limoncitos";
 export const DAY_MS = 86_400_000;
 export const SEASON_DAYS = 90;
 export const seasons = [
