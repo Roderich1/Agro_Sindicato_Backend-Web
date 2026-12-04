@@ -59,6 +59,14 @@ El [protocolo previo](RF_EXPERIMENT_PROTOCOL.md), los [escenarios originales](..
 
 Se consultó PostgreSQL aislado desde NestJS y Vite en loopback, con Edge automatizado. Administración y Directiva ingresaron, consultaron Verano 2026 e Invierno 2026, ejecutaron la comparación sintética y volvieron a la vista operativa de estimación. La API respondió 401 sin sesión, 403 para Agricultura y 404 para un identificador de campaña fuera del alcance de la sesión. La [captura de la vista](rf-experiment/web-qa.png) usa la carga ficticia. Pasaron 31 pruebas Backend del comparador, series, SES y evaluación anterior, 43 pruebas Web de Histórico y Estimación, ambas compilaciones y la comprobación de OpenAPI.
 
+### Verificación del PR #246
+
+- Nueve pruebas en [NestJS y PostgreSQL](../../Back/src/modules/estimation/experimental/experimental-estimation.postgres.spec.ts) ejercitan ambos endpoints por HTTP. Cubren inicio de sesión, alcance del sindicato, roles, configuración de entorno, caché privada, divulgación, procedencia, abstención y ausencia de escrituras en los datos operativos consultados antes y después. La política pendiente se simula en el proveedor de configuración. Las demás consultas usan el lector y las tablas reales.
+- Ocho pruebas Web añadidas cubren el acceso desde Histórico, la vuelta a SES, los resultados y las fuentes, la recuperación tras un error, las solicitudes duplicadas y la cancelación. Cambiar de campaña descarta cualquier respuesta de la consulta anterior. La compilación de producción excluye la vista experimental incluso con `VITE_ESTIMATION_EXPERIMENT=enabled`.
+- Se repitió el recorrido con Administración y Directiva en Edge contra una restauración aislada de Limoncitos. Ambas sesiones consultaron Verano e Invierno de 2026, comprobaron las fuentes, la abstención y el estado de inventario histórico, ejecutaron la evaluación sintética y volvieron a SES. Los CSV reproducidos conservaron los 80 cortes candidatos y los 37 cortes evaluables comunes con las mismas cifras.
+
+La revisión del análisis inicial de Sonar corrigió `S3358` en el comparador y las vistas, `S6759` en las propiedades de React, `S6772` en el selector y `S6819` en los estados de carga. La espera secuencial que detecta `S9382` es intencional. Todas las consultas usan la misma conexión de la transacción de lectura y cada una puede detener el inventario si la política bloquea la divulgación. Prisma ejecuta esas consultas de forma secuencial aun cuando se usa `Promise.all`. [Documentación de Prisma ORM 6](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions#using-transaction-within-promiseall)
+
 ## Tesis
 
 | Sección | Actualización que corresponde |

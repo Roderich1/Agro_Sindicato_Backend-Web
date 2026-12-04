@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCampaign } from '../../app/campaign/use-campaign';
 import { Button, Card, Notice, PageHeader } from '../../components/ui';
 import { api } from '../../services/http/axios';
+import type { Campaign } from '../../types/campaigns';
 
 const LABELS = { forest: 'Random Forest', ses: 'SES', naive: 'Naïve' } as const;
 type Model = keyof typeof LABELS;
@@ -53,16 +54,25 @@ const reasons: Record<string, string> = {
   NO_AS_OF_SNAPSHOT: 'Solo inventario histórico. Falta una instantánea de datos disponible en el corte.',
   EXPERIMENTAL_SERIES_LIMIT: 'La serie supera el límite del experimento',
 };
-const sourceStatus = (source: Comparison['sources'][number]) => source.withdrawn ? 'Retirado'
-  : source.status === 'VERIFIED_CONSUMPTION' ? 'Verificado' : source.status === 'HIDDEN' ? 'Oculto' : 'Sin registro';
+function sourceStatus(source: Comparison['sources'][number]) {
+  if (source.withdrawn) return 'Retirado';
+  if (source.status === 'VERIFIED_CONSUMPTION') return 'Verificado';
+  if (source.status === 'HIDDEN') return 'Oculto';
+  return 'Sin registro';
+}
 
-function ModelInfo({ config }: { config: Configuration }) {
+function cutStatus(cut: SyntheticReport['scenarios'][number]['cuts'][number]) {
+  if (cut.reason) return reasons[cut.reason] ?? cut.reason;
+  return cut.evaluation === 'NO_OBSERVATION' ? 'Sin observado evaluable' : 'Evaluado';
+}
+
+function ModelInfo({ config }: Readonly<{ config: Configuration }>) {
   return <p className="text-sm text-ink-muted">
     {config.forest.version} · {config.forest.trees} árboles · semilla {config.forest.seed} · dos rezagos · mínimo {config.forest.minimumTrainingExamples} ejemplos · SES/naïve {config.baselineVersion}
   </p>;
 }
 
-function SyntheticResults({ report }: { report: SyntheticReport }) {
+function SyntheticResults({ report }: Readonly<{ report: SyntheticReport }>) {
   return <div className="space-y-3">
     <h2 className="text-xl font-bold">Evaluación con datos sintéticos</h2>
     <p>Reserva {report.fixtureVersion}. MAE y WAPE usan los mismos cortes evaluables para los tres métodos.</p>
@@ -88,7 +98,7 @@ function SyntheticResults({ report }: { report: SyntheticReport }) {
           <tbody>{item.cuts.map((cut) => <tr key={cut.targetRef}>
             <th scope="row">{cut.targetRef} · {cut.cutoff.slice(0, 10)}</th><td>{amount(cut.observed, item.baseUnit)}</td>
             <td>{amount(cut.predictions.forest, item.baseUnit)}</td><td>{amount(cut.predictions.ses, item.baseUnit)}</td><td>{amount(cut.predictions.naive, item.baseUnit)}</td>
-            <td>{cut.reason ? reasons[cut.reason] ?? cut.reason : cut.evaluation === 'NO_OBSERVATION' ? 'Sin observado evaluable' : 'Evaluado'}</td>
+            <td>{cutStatus(cut)}</td>
           </tr>)}</tbody>
         </table>
       </div>
@@ -96,7 +106,7 @@ function SyntheticResults({ report }: { report: SyntheticReport }) {
   </div>;
 }
 
-function InventoryResults({ inventory }: { inventory: Inventory }) {
+function InventoryResults({ inventory }: Readonly<{ inventory: Inventory }>) {
   return <div className="space-y-3">
     <h2 className="text-xl font-bold">{inventory.target.name} · {inventory.target.season}</h2>
     <p>{inventory.dataset === 'FICTIONAL_PRESENTATION' ? 'Datos ficticios de presentación' : 'Registros institucionales · procedencia empírica sin verificar'}{inventory.fixtureVersion && ' · ' + inventory.fixtureVersion}</p>
@@ -122,49 +132,69 @@ function InventoryResults({ inventory }: { inventory: Inventory }) {
 
 export function ExperimentalEstimationView() {
   const { campaigns = [], activeCampaign } = useCampaign();
-  const [selection, setSelection] = useState('');
+  const defaultCampaign = activeCampaign?.id ?? campaigns[0]?.id ?? '';
+  return <ExperimentalQueries key={defaultCampaign} campaigns={campaigns} defaultCampaign={defaultCampaign} />;
+}
+
+function ExperimentalQueries({ campaigns, defaultCampaign }: Readonly<{ campaigns: Campaign[]; defaultCampaign: string }>) {
+  const [campaign, setCampaign] = useState(defaultCampaign);
   const [report, setReport] = useState<SyntheticReport | null>(null);
   const [inventory, setInventory] = useState<Inventory | null>(null);
   const [problem, setProblem] = useState('');
   const [loading, setLoading] = useState(false);
-  const campaign = selection || activeCampaign?.id || campaigns[0]?.id || '';
-  const [request, setRequest] = useState<{ scope: string } | null>(null);
+  const pending = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    if (!request) return;
-    const signal = new AbortController();
-    const synthetic = request.scope === 'synthetic';
-    void api.get<SyntheticReport | Inventory>('/estimation-experimental/' + (synthetic ? 'synthetic' : 'campaigns/' + request.scope), { signal: signal.signal })
-      .then(({ data }) => {
-        if (synthetic) setReport(data as SyntheticReport);
-        else setInventory(data as Inventory);
-      })
-      .catch(() => { if (!signal.signal.aborted) setProblem('No fue posible consultar el experimento para esta selección.'); })
-      .finally(() => { if (!signal.signal.aborted) setLoading(false); });
-    return () => signal.abort();
-  }, [request]);
+  useEffect(() => () => pending.current?.abort(), []);
 
-  function run(next: string) {
+  function selectCampaign(next: string) {
+    pending.current?.abort();
+    pending.current = null;
+    setCampaign(next);
+    setLoading(false);
+    setReport(null);
+    setInventory(null);
+    setProblem('');
+  }
+
+  async function run(synthetic: boolean) {
+    if (pending.current) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    pending.current = controller;
     setReport(null);
     setInventory(null);
     setProblem('');
     setLoading(true);
-    setRequest({ scope: next });
+    const path = synthetic ? 'synthetic' : `campaigns/${campaign}`;
+    try {
+      const { data } = await api.get<SyntheticReport | Inventory>(`/estimation-experimental/${path}`, { signal });
+      if (signal.aborted) return;
+      if (synthetic) setReport(data as SyntheticReport);
+      else setInventory(data as Inventory);
+    } catch {
+      if (!signal.aborted) setProblem('No fue posible consultar el experimento para esta selección.');
+    } finally {
+      if (pending.current === controller) {
+        pending.current = null;
+        if (!signal.aborted) setLoading(false);
+      }
+    }
   }
 
   return <div className="space-y-5">
     <PageHeader title="Estimación experimental" subtitle="Comparación de Random Forest, SES y naïve. Las cifras se consultan por separado de la planificación de compras." />
     <Card className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1">Campaña para el inventario
-          <select className="rounded-lg border border-line p-2" value={campaign} disabled={loading} onChange={(event) => { setSelection(event.target.value); setInventory(null); }}>
+        <label className="grid gap-1">
+          <span>Campaña para el inventario</span>
+          <select className="rounded-lg border border-line p-2" value={campaign} onChange={(event) => selectCampaign(event.target.value)}>
             {campaigns.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
           </select>
         </label>
-        <Button disabled={!campaign || loading} onClick={() => run(campaign)}>Consultar campaña</Button>
-        <Button variant="secondary" disabled={loading} onClick={() => run('synthetic')}>Ejecutar evaluación sintética</Button>
+        <Button disabled={!campaign || loading} onClick={() => void run(false)}>Consultar campaña</Button>
+        <Button variant="secondary" disabled={loading} onClick={() => void run(true)}>Ejecutar evaluación sintética</Button>
       </div>
-      {loading && <p role="status">Consultando el experimento…</p>}
+      {loading && <output>Consultando el experimento…</output>}
       {problem && <Notice kind="error">{problem}</Notice>}
       {report && <SyntheticResults report={report} />}
       {inventory && <InventoryResults inventory={inventory} />}

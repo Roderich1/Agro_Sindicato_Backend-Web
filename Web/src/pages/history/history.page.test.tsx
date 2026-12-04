@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { useLocation } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as estimationFx from '../../dev/fixtures/estimation-fixtures';
 import * as trendsFx from '../../dev/fixtures/trends-fixtures';
 import { memoryBackend, openContext, setCopyBackend } from '../../lib/persistence/estimation-copy';
@@ -55,6 +55,30 @@ describe('Histórico y estimaciones (contenedor)', () => {
     vi.mocked(estimationService.request).mockReset();
     vi.mocked(estimationService.download).mockReset();
     serveEstimation(estimationFx.demo);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('en desarrollo abre el experimento y regresa a la estimación operativa conservando la campaña', async () => {
+    vi.stubEnv('DEV', true);
+    vi.stubEnv('VITE_ESTIMATION_EXPERIMENT', 'enabled');
+    render(`?campaign=${CAMPAIGN.id}`);
+    fireEvent.click(screen.getByRole('link', { name: 'Abrir estimación experimental' }));
+    expect(await screen.findByRole('heading', { name: 'Estimación experimental' })).toBeTruthy();
+    expect(estimationService.results).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('link', { name: 'Volver a estimación del consumo' }));
+    await screen.findByTestId('result-Glifosato');
+    expect(new URLSearchParams(screen.getByTestId('location').textContent!).get('campaign')).toBe(CAMPAIGN.id);
+    expect(estimationService.results).toHaveBeenCalledWith(CAMPAIGN.id);
+    expect(estimationService.request).not.toHaveBeenCalled();
+  });
+
+  it.each([[true, 'disabled'], [false, 'enabled']] as const)('oculta la entrada y bloquea el enlace directo con DEV=%s y flag=%s', async (dev, flag) => {
+    vi.stubEnv('DEV', dev);
+    vi.stubEnv('VITE_ESTIMATION_EXPERIMENT', flag);
+    render('?vista=experimental');
+    expect(await screen.findByRole('heading', { name: 'Histórico de campañas' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Abrir estimación experimental' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Estimación experimental' })).toBeNull();
   });
 
   it('abre «Histórico de campañas» por defecto y no pide la estimación', async () => {

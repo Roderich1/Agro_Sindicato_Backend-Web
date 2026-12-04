@@ -31,6 +31,7 @@ export class ExperimentalEstimationController {
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({ summary: "Inventario experimental de las fuentes del sindicato para una campaña" })
   @ApiResponse({ status: 200, description: "Fuentes colectivas autorizadas, elegibilidad y comparación prospectiva si corresponde." })
+  @ApiResponse({ status: 400, description: "El identificador de campaña debe ser un UUID válido." })
   @ApiResponse({ status: 401, description: "Sesión requerida." })
   @ApiResponse({ status: 403, description: "Acceso institucional requerido." })
   @ApiResponse({ status: 404, description: "Experimento deshabilitado o campaña inexistente para la sesión." })

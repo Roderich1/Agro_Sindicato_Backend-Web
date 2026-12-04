@@ -32,6 +32,8 @@ export class ExperimentalEstimationUseCase {
       ]);
       if (products.length > 100) throw new ConflictException("EXPERIMENTAL_CATALOG_LIMIT");
       const rows = [];
+      // Prisma ejecuta las consultas de esta transacción en una sola conexión.
+      // Leer un producto a la vez evita encolar más consultas si la política impide divulgar.
       for (const product of products) {
         const series = await this.series.experimentalSources(
           tx, tenantId, classification.season.id, product.id, target.startDate,

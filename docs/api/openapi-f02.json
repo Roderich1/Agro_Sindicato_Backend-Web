@@ -9706,6 +9706,9 @@
           "200": {
             "description": "Fuentes colectivas autorizadas, elegibilidad y comparación prospectiva si corresponde."
           },
+          "400": {
+            "description": "El identificador de campaña debe ser un UUID válido."
+          },
           "401": {
             "description": "Sesión requerida."
           },

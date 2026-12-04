@@ -91,6 +91,9 @@ function scoreCut(points: readonly SourcePoint[], index: number): Cut {
   const observed = target.quantityBase === null ? null : Number(target.quantityBase);
   const { forest, ses, naive } = forecast.predictions;
   const error = (value: number | null) => value === null || observed === null ? null : Math.abs(observed - value);
+  let evaluation: Cut["evaluation"] = "EVALUATED";
+  if (observed === null) evaluation = "NO_OBSERVATION";
+  else if (forest === null) evaluation = "METHOD_UNAVAILABLE";
   return {
     ...forecast,
     targetRef: target.campaignId,
@@ -99,7 +102,7 @@ function scoreCut(points: readonly SourcePoint[], index: number): Cut {
     observed,
     observedStatus: target.kind,
     errors: { forest: error(forest), ses: error(ses), naive: error(naive) },
-    evaluation: observed === null ? "NO_OBSERVATION" : forest === null ? "METHOD_UNAVAILABLE" : "EVALUATED",
+    evaluation,
   };
 }
 
