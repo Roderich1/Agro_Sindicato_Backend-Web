@@ -34,6 +34,7 @@ export type SeriesRefusal =
   | "PRODUCT_NOT_FOUND"
   | "PRODUCT_NOT_ESTIMABLE"
   | "MIXED_UNITS"
+  | "EXPERIMENTAL_SERIES_LIMIT"
   | "CANONICAL_CHANGED_AFTER_SEAL";
 
 export type SeriesOutcome = { built: BuiltSeries } | { refused: SeriesRefusal; campaignId?: string };
@@ -142,6 +143,11 @@ export class ConsumptionSeriesUseCase {
     return "refused" in collected ? { refused: collected.refused } : { sourceHash: collected.sourceHash };
   }
 
+  async experimentalSources(tx: Tx, tenantId: string, seasonId: string, productId: string, before: Date) {
+    if (this.config.mode === "POLICY_PENDING") return { refused: "POLICY_PENDING" } as const;
+    return this.collectIn(tx, tenantId, seasonId, productId, false, before);
+  }
+
   private async buildIn(tx: Tx, tenantId: string, seasonId: string, productId: string): Promise<SeriesOutcome> {
     const collected = await this.collectIn(tx, tenantId, seasonId, productId, true);
     if ("refused" in collected) return collected;
@@ -191,6 +197,7 @@ export class ConsumptionSeriesUseCase {
     seasonId: string,
     productId: string,
     lock: boolean,
+    before?: Date,
   ): Promise<{ scope: SeriesScope; points: SourcePoint[]; sources: unknown[]; sourceHash: string } | { refused: SeriesRefusal; campaignId?: string }> {
     const season = await tx.comparabilitySeason.findFirst({ where: { id: seasonId, tenantId }, select: { id: true } });
     if (!season) return { refused: "SEASON_NOT_FOUND" };
@@ -215,9 +222,11 @@ export class ConsumptionSeriesUseCase {
     // One build at a time per scope: two builds never create the same version.
     if (lock) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`f12-series:${tenantId}:${product.id}:${baseUnit}:${season.id}`}, 0))`;
     const classified = await tx.campaignSeasonClassification.findMany({
-      where: { tenantId, seasonId: season.id, nextClassification: { is: null } },
+      where: { tenantId, seasonId: season.id, nextClassification: { is: null }, ...(before && { campaign: { startDate: { lt: before } } }) },
+      ...(before && { take: 121 }),
       select: { id: true, campaign: { select: { id: true, status: true, startDate: true } } },
     });
+    if (before && classified.length > 120) return { refused: "EXPERIMENTAL_SERIES_LIMIT" };
     classified.sort((a, b) => a.campaign.startDate.getTime() - b.campaign.startDate.getTime() || a.campaign.id.localeCompare(b.campaign.id));
 
     const points: SourcePoint[] = [];
