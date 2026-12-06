@@ -1,7 +1,6 @@
 import { INestApplication } from "@nestjs/common";
 import { json, NextFunction, Request, Response } from "express";
 
-export const IDENTIFICATION_PATH = "/api/v1/catalog/identification-requests";
 /** `PUT|DELETE /{request_id}/photo`: an opaque binary read as a stream. */
 export const IDENTIFICATION_PHOTO_PATH = /^\/api\/v1\/catalog\/identification-requests\/[0-9a-f-]{36}\/photo$/i;
 /** `PUT /{request_id}`: the request data (small JSON). */

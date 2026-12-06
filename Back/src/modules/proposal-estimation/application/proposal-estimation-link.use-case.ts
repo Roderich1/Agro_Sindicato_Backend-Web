@@ -221,5 +221,3 @@ export class ProposalEstimationLinkUseCase {
     return error;
   }
 }
-
-export type ProposalEstimationLinkView = Awaited<ReturnType<ProposalEstimationLinkUseCase["view"]>>;

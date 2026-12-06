@@ -10,8 +10,6 @@ import { CallDetailViewV2, GRANT_LABEL, SubstitutionPermissionsHistoryView, SUBS
 import { Clock, JOINT_PURCHASE_CLOCK } from "./clock";
 import { InstitutionalCallsUseCase, REASON_MAX, requireConfirmed, truncate } from "./institutional-calls.use-case";
 
-export const SUBSTITUTION_ENTITY = "JointPurchaseSubstitutionGrant";
-
 export interface SubstituteCommand {
   request_id?: unknown;
   expected_responsible_version?: unknown;

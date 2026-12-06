@@ -496,12 +496,6 @@ export interface FarmerHistoryViewV4 {
   next_cursor: string | null;
 }
 
-/** The answer of an accepted farmer write in contract 4 (contracts 1–3 get their own shape, E4 §7.2). */
-export interface AcceptedViewV4 {
-  outcome: "ACCEPTED";
-  participation: ParticipationViewV4 | null;
-}
-
 /** E4 §3.1: never names anyone; the count is of participations, not of persons per product. */
 export function pendingConsentNotice(count: number): string | null {
   if (count === 0) return null;
