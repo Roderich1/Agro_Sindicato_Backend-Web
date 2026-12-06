@@ -75,12 +75,20 @@ for (const response of [v1Response, v2Response, v2MeResponse, bindResponse, clie
   }
 }
 assert.ok(spec.info.description.includes("legacy"));
-// F10-SEC-02 (#45): legacy routes closed with 403 LEGACY_ROUTE_CLOSED are
-// documented as such, with no success response (they never succeed).
-for (const [path, method] of [["/api/v1/purchases/joint", "post"], ["/api/v1/inventory/global-stock", "get"]]) {
-  const responses = spec.paths[path]?.[method]?.responses ?? {};
-  assert.ok(responses["403"]?.description.includes("LEGACY_ROUTE_CLOSED"), `Missing 403 LEGACY_ROUTE_CLOSED on ${method.toUpperCase()} ${path}`);
-  assert.ok(!Object.keys(responses).some((status) => status.startsWith("2")), `${path} is closed: no success response`);
+// #81: retired private operation routes cannot appear in the central API.
+const retired = /^\/api\/v1\/(accounts-payable|applications|calendar|plots|crops|plot-crop-assignments|purchases|suppliers|reports|warehouses|sync\/operations)(\/|$)/;
+assert.deepEqual(Object.keys(spec.paths).filter((path) => retired.test(path)), []);
+
+const inventoryCatalogue = {
+  "/api/v1/inventory/products": ["get", "post"],
+  "/api/v1/inventory/products/{id}": ["patch"],
+  "/api/v1/inventory/products/{id}/deactivate": ["post"],
+  "/api/v1/inventory/products/{id}/settings": ["patch"],
+};
+const inventoryPaths = Object.keys(spec.paths).filter((path) => path.startsWith("/api/v1/inventory/"));
+assert.deepEqual(inventoryPaths.sort(), Object.keys(inventoryCatalogue).sort());
+for (const [path, methods] of Object.entries(inventoryCatalogue)) {
+  assert.deepEqual(Object.keys(spec.paths[path]).sort(), methods, `Unexpected methods on ${path}`);
 }
 process.stdout.write("F02 OpenAPI contract assertions passed.\n");
 

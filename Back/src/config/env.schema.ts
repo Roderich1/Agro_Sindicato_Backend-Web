@@ -106,10 +106,6 @@ export const envSchema = z.object({
   // Days a LINKED request keeps its photo after the last link decision
   // (empty = 90). PENDING requests always keep it.
   PRODUCT_PHOTO_RETENTION_DAYS_AFTER_LINK: optionalText(z.coerce.number().int().min(1).max(3650)),
-  // #81 PHASE 6: the farmer's legacy private writes are closed (403
-  // LEGACY_ROUTE_CLOSED). `enabled` is an operational rollback of this
-  // server only, never the normal path; it authorises nothing.
-  LEGACY_PRIVATE_WRITES_ROLLBACK: optionalText(z.enum(["enabled", "disabled"])),
   // F12-EST-05 (#178): the estimation worker runs inside this process and
   // starts with it; `disabled` leaves jobs queued (tests drive it). Interval
   // and lease are deployment parameters; products and attempts per job are

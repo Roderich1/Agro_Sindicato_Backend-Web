@@ -177,3 +177,24 @@ export class UpdateProductDto {
   @Max(3650)
   expirationWarningDays?: number;
 }
+
+export class UpdateProductInventorySettingsDto {
+  @ApiPropertyOptional({ example: 'Herbicida' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  category?: string;
+
+  @ApiPropertyOptional({ example: 5 })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  minimumStock?: number;
+
+  @ApiPropertyOptional({ example: 90 })
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(3650)
+  expirationWarningDays?: number;
+}
