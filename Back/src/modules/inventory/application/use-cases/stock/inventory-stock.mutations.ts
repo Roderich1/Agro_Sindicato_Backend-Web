@@ -19,7 +19,7 @@ import {
   withPrefix,
 } from './inventory-stock.helpers';
 
-export interface StockMutationDeps {
+interface StockMutationDeps {
   readonly prisma: PrismaService;
   readonly campaignContext: CampaignContextService;
 }

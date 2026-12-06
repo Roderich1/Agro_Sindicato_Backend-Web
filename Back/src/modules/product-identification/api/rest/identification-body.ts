@@ -2,10 +2,10 @@ import { INestApplication } from "@nestjs/common";
 import { json, NextFunction, Request, Response } from "express";
 
 /** `PUT|DELETE /{request_id}/photo`: an opaque binary read as a stream. */
-export const IDENTIFICATION_PHOTO_PATH = /^\/api\/v1\/catalog\/identification-requests\/[0-9a-f-]{36}\/photo$/i;
+const IDENTIFICATION_PHOTO_PATH = /^\/api\/v1\/catalog\/identification-requests\/[0-9a-f-]{36}\/photo$/i;
 /** `PUT /{request_id}`: the request data (small JSON). */
 const IDENTIFICATION_DATA_PATH = /^\/api\/v1\/catalog\/identification-requests\/[0-9a-f-]{36}(?:\/clarification-response)?$/i;
-export const IDENTIFICATION_MAX_JSON_BYTES = 8 * 1024;
+const IDENTIFICATION_MAX_JSON_BYTES = 8 * 1024;
 
 /**
  * Body handling of `/api/v1/catalog/identification-requests` (E1 §4), before
