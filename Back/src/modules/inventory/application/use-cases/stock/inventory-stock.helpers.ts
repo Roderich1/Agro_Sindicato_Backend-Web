@@ -37,18 +37,6 @@ export function totalsByProduct(
   return totals;
 }
 
-export function totalsByOwnerProduct(
-  lots: { ownerUserId: string; productId: string; currentQuantity: Prisma.Decimal }[],
-) {
-  const totals = new Map<string, Prisma.Decimal>();
-  for (const lot of lots) {
-    const key = `${lot.ownerUserId}:${lot.productId}`;
-    const current = totals.get(key) ?? new Prisma.Decimal(0);
-    totals.set(key, current.plus(lot.currentQuantity));
-  }
-  return totals;
-}
-
 export function orderLots<
   T extends { product: { name: string }; currentQuantity: string; expirationDate: string | null },
 >(lots: T[], query: ListStockQueryDto) {
@@ -146,45 +134,6 @@ export function mapLot(
       ...(expirationStatus !== InventoryCriticality.OK ? [expirationStatus] : []),
     ],
     receivedAt: lot.receivedAt.toISOString(),
-  };
-}
-
-export function mapGlobalLot(
-  lot: {
-    id: string;
-    productId: string;
-    campaignId?: string | null;
-    ownerUserId: string;
-    lotNumber: string | null;
-    expirationDate: Date | null;
-    initialQuantity: Prisma.Decimal;
-    currentQuantity: Prisma.Decimal;
-    receivedAt: Date;
-    owner: { id: string; name: string; email: string; role: string };
-    product: {
-      id: string;
-      name: string;
-      unit: string;
-      activeIngredient: string | null;
-      category: string | null;
-      minimumStock: Prisma.Decimal;
-      expirationWarningDays: number;
-    };
-    warehouse: { id: string; name: string; location: string | null } | null;
-    purchaseItem?: {
-      purchase: { supplier: { id: string; name: string } };
-    } | null;
-  },
-  ownerProductTotal?: Prisma.Decimal,
-) {
-  return {
-    ...mapLot(lot, ownerProductTotal),
-    owner: {
-      id: lot.owner.id,
-      name: lot.owner.name,
-      email: lot.owner.email,
-      role: lot.owner.role,
-    },
   };
 }
 

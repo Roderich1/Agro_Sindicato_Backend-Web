@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -33,7 +34,7 @@ import { InventoryAdjustmentUseCase } from '../../application/use-cases/inventor
 import { InventoryLotUseCase } from '../../application/use-cases/inventory-lot.use-case';
 import { InventoryStockUseCase } from '../../application/use-cases/inventory-stock.use-case';
 import { ProductCatalogUseCase } from '../../application/use-cases/product-catalog.use-case';
-import { LegacyRouteClosedGuard } from '@/shared/api/legacy-route-closed.guard';
+import { LEGACY_ROUTE_CLOSED, LegacyRouteClosedGuard } from '@/shared/api/legacy-route-closed.guard';
 import { LegacyPrivateWrite } from '@/shared/api/legacy-private-writes';
 
 @ApiTags('inventory')
@@ -167,8 +168,8 @@ export class InventoryController {
   @UseGuards(LegacyRouteClosedGuard)
   @ApiForbiddenResponse({ description: 'Cerrada en F10-SEC-02 (#45): responde siempre 403 con message LEGACY_ROUTE_CLOSED, sin efectos. Se conserva para la transición (#81); el camino vigente es el resumen colectivo (/collective/campaigns/{campaignId}/summary).' })
   @ApiOperation({ summary: 'Consultar inventario global de todos los agricultores (cerrada)' })
-  async listGlobalStock(@CurrentUser() user: AuthenticatedPrincipal, @Query() query: ListGlobalStockQueryDto) {
-    return this.inventoryStockUseCase.listGlobalStock(user.tenantId, query);
+  listGlobalStock(@Query() _query: ListGlobalStockQueryDto): never {
+    throw new ForbiddenException(LEGACY_ROUTE_CLOSED);
   }
 
   @Get('alerts')

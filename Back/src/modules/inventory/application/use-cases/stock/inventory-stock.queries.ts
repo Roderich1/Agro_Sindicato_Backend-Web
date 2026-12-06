@@ -1,15 +1,12 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/shared/infrastructure/persistence/prisma/prisma.service';
-import { ListGlobalStockQueryDto } from '../../dto/list-global-stock-query.dto';
 import { ListStockMovementsQueryDto } from '../../dto/list-stock-movements-query.dto';
 import { InventoryCriticality, ListStockQueryDto } from '../../dto/list-stock-query.dto';
 import {
   expirationCriticality,
-  mapGlobalLot,
   mapLot,
   mapMovement,
   orderLots,
-  totalsByOwnerProduct,
   totalsByProduct,
 } from './inventory-stock.helpers';
 
@@ -55,55 +52,6 @@ export async function listStock(
   const totals = totalsByProduct(lots);
   const mapped = lots
     .map((lot) => mapLot(lot, totals.get(lot.productId)))
-    .filter((lot) => !query.criticality || lot.alerts.includes(query.criticality));
-
-  return orderLots(mapped, query);
-}
-
-export async function listGlobalStock(
-  prisma: PrismaService,
-  tenantId: string,
-  query: ListGlobalStockQueryDto = {},
-) {
-  const lots = await prisma.inventoryLot.findMany({
-    where: {
-      tenantId,
-      currentQuantity: { gt: new Prisma.Decimal(0) },
-      ...(query.ownerUserId ? { ownerUserId: query.ownerUserId } : {}),
-      ...(query.productId ? { productId: query.productId } : {}),
-      product: {
-        ...(query.search
-          ? {
-              name: {
-                contains: query.search,
-                mode: Prisma.QueryMode.insensitive,
-              },
-            }
-          : {}),
-        ...(query.category
-          ? {
-              category: {
-                equals: query.category,
-                mode: Prisma.QueryMode.insensitive,
-              },
-            }
-          : {}),
-      },
-    },
-    orderBy: [{ expirationDate: 'asc' }, { receivedAt: 'desc' }],
-    include: {
-      owner: true,
-      product: true,
-      warehouse: true,
-      purchaseItem: { include: { purchase: { include: { supplier: true } } } },
-    },
-  });
-
-  const ownerTotals = totalsByOwnerProduct(lots);
-  const mapped = lots
-    .map((lot) =>
-      mapGlobalLot(lot, ownerTotals.get(`${lot.ownerUserId}:${lot.productId}`)),
-    )
     .filter((lot) => !query.criticality || lot.alerts.includes(query.criticality));
 
   return orderLots(mapped, query);
