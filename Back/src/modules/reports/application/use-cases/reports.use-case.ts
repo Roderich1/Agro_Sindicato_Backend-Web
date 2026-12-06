@@ -547,8 +547,4 @@ export class ReportsUseCase {
   private sumStrings(values: string[]) {
     return values.reduce((total, value) => total.plus(value), new Prisma.Decimal(0)).toString();
   }
-
-  private decimalSum(values: Prisma.Decimal[]) {
-    return values.reduce((total, value) => total.plus(value), new Prisma.Decimal(0));
-  }
 }

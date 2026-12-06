@@ -54,9 +54,6 @@ export function authorizesAdministration(version: string): boolean {
   return version === CONSENT_V4_VERSION || version === ORDER_CONSENT_VERSION;
 }
 
-/** The scopes of the texts before E4 (the only ones contracts 1–3 know). */
-export type ConsentScope = "RESPONSIBLE_ONLY" | "COLLABORATORS";
-
 /** E4 §4.2: every scope a participation may hold. */
 export type ParticipationScope = "RESPONSIBLE_ONLY" | "COLLABORATORS" | "ADMINISTRATION" | "TOTALS_ONLY";
 export const PARTICIPATION_SCOPES: readonly ParticipationScope[] = ["RESPONSIBLE_ONLY", "COLLABORATORS", "ADMINISTRATION", "TOTALS_ONLY"];

@@ -273,9 +273,14 @@ describePostgres("F10-SEC-02 legacy routes: private/collective boundary on Postg
       for (const [, session] of institutional()) {
         const res = await call("get", "/inventory/global-stock", session);
         expect(res.status).toBe(403);
+        expect(res.body.message).toBe("LEGACY_ROUTE_CLOSED");
         expectNoPrivateTrace(res, "global-stock");
+        const invalidQuery = await call("get", "/inventory/global-stock?ownerUserId=invalid", session);
+        expect([invalidQuery.status, invalidQuery.body.message]).toEqual([403, "LEGACY_ROUTE_CLOSED"]);
       }
-      expect((await call("get", "/inventory/global-stock", farmerA)).status).toBe(403);
+      const farmer = await call("get", "/inventory/global-stock", farmerA);
+      expect(farmer.status).toBe(403);
+      expect(farmer.body.message).not.toBe("LEGACY_ROUTE_CLOSED");
       expect((await call("get", "/inventory/global-stock")).status).toBe(401);
     });
 

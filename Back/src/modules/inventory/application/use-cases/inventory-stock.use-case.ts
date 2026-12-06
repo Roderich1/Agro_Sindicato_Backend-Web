@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CampaignContextService } from '@/modules/campaigns/application/services/campaign-context.service';
 import { PrismaService } from '@/shared/infrastructure/persistence/prisma/prisma.service';
-import { ListGlobalStockQueryDto } from '../dto/list-global-stock-query.dto';
 import { ListStockMovementsQueryDto } from '../dto/list-stock-movements-query.dto';
 import {
   ListStockQueryDto,
@@ -16,12 +15,7 @@ import {
   registerInitialStock,
   updateProductSettings,
 } from './stock/inventory-stock.mutations';
-import {
-  listAlerts,
-  listGlobalStock,
-  listMovements,
-  listStock,
-} from './stock/inventory-stock.queries';
+import { listAlerts, listMovements, listStock } from './stock/inventory-stock.queries';
 
 @Injectable()
 export class InventoryStockUseCase {
@@ -59,10 +53,6 @@ export class InventoryStockUseCase {
 
   async listStock(tenantId: string, userId: string, query: ListStockQueryDto = {}) {
     return listStock(this.prisma, tenantId, userId, query);
-  }
-
-  async listGlobalStock(tenantId: string, query: ListGlobalStockQueryDto = {}) {
-    return listGlobalStock(this.prisma, tenantId, query);
   }
 
   async updateProductSettings(
