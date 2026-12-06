@@ -116,6 +116,7 @@ export const envSchema = z.object({
   // technical limits (EST-D-16), not business rules. Invalid values stop the
   // start instead of falling back silently.
   ESTIMATION_WORKER: optionalText(z.enum(["enabled", "disabled"])),
+  ESTIMATION_EXPERIMENT: optionalText(z.enum(["enabled", "disabled"])),
   ESTIMATION_WORKER_INTERVAL_MS: optionalText(z.coerce.number().int().min(100).max(3_600_000)),
   ESTIMATION_LEASE_MS: optionalText(z.coerce.number().int().min(100).max(86_400_000)),
   ESTIMATION_MAX_PRODUCTS: optionalText(z.coerce.number().int().positive().max(10_000)),
