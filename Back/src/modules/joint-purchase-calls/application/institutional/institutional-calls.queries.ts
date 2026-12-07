@@ -1,3 +1,4 @@
+import { parseCallPackage } from "../../domain/call-package";
 import { Prisma, SyncV1BaseUnit } from "@prisma/client";
 import { baseUnitForCentralUnit } from "@/modules/sync-v1/domain/units";
 import { PrismaService } from "@/shared/infrastructure/persistence/prisma/prisma.service";
@@ -9,6 +10,7 @@ import {
   DRAFT_CAMPAIGN,
   INVALID,
   MAX_PRODUCTS,
+  DraftProduct,
   NOT_FOUND,
   ResolvedProduct,
   sameProducts,
@@ -115,7 +117,7 @@ export async function checkProducts(
 export async function resolveProducts(
   tx: Tx,
   tenantId: string,
-  requested: { product_ref: string }[],
+  requested: DraftProduct[],
   proposalId: string | null,
 ): Promise<ResolvedProduct[]> {
   if (!Array.isArray(requested) || requested.length === 0 || requested.length > MAX_PRODUCTS) throw INVALID();
@@ -133,7 +135,7 @@ export async function resolveProducts(
         select: { position: true, canonicalProductId: true, baseUnit: true },
       })
     : [];
-  return ids.map((productId) => {
+  return ids.map((productId, position) => {
     const { baseUnit } = checked.get(productId)!;
     const line = lines.find((l) => l.canonicalProductId === productId && l.baseUnit === baseUnit);
     return {
@@ -141,6 +143,7 @@ export async function resolveProducts(
       baseUnit,
       sourceProposalId: line ? proposalId : null,
       sourcePosition: line ? line.position : null,
+      ...parseCallPackage(requested[position]),
     };
   });
 }

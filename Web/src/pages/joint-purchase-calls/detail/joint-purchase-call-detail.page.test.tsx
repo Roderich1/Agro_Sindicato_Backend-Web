@@ -409,7 +409,7 @@ describe('Compras conjuntas: detalle (E2 §6)', () => {
       expect(jointPurchaseCallsService.update).toHaveBeenCalledWith('c-1', {
         name: 'Urea de la siembra',
         deadline_at: new Date('2099-12-01T18:00').toISOString(),
-        products: [{ product_ref: 'p-3' }],
+        products: [{ product_ref: 'p-3', package_label: null, package_content_base: null }],
         source_proposal_id: null,
       }),
     );
@@ -743,6 +743,29 @@ describe('Compras conjuntas: gestión por rol y consentimiento', () => {
     render();
     expect(await screen.findByText(/Borrador creado/)).toBeTruthy();
     expect(screen.queryByText(/Sus permisos|Quién más puede administrarla/)).toBeNull();
+  });
+
+  it.each(['OPEN', 'CLOSED'] as const)('muestra envases y cantidades exactas para Administración en %s', async (status) => {
+    const presentation = { package_label: 'Bolsa de 40 kg', package_content_base: '40000' };
+    const totals = { participant_count: 2, total_quantity_base: '720000', visibility: 'VISIBLE', totals_basis: 'ROLE_CONSENT' } as const;
+    const detail = status === 'OPEN' ? OPEN_ADMIN_VIEWER : CLOSED;
+    vi.mocked(jointPurchaseCallsService.get).mockResolvedValue({
+      ...detail, can_view_participants: true,
+      products: [{ ...detail.products[1]!, ...presentation, totals }],
+    });
+    const line = { product_ref: 'p-3', product_name: 'Urea', base_unit: 'G' as const, quantity_base: '120000', ...presentation };
+    vi.mocked(jointPurchaseCallsService.participants).mockResolvedValue({
+      ...PARTICIPANTS, participants: [{ ...PARTICIPANTS.participants[0]!, lines: [line] }],
+    });
+    vi.mocked(jointPurchaseCallsService.closing).mockResolvedValue({
+      ...CLOSING, can_view_participants: true,
+      lines: [{ ...CLOSING.lines[1]!, ...presentation, ...totals }],
+      participants: [{ ...CLOSING_PARTICIPANTS[0]!, lines: [line] }],
+    });
+    render('ADMINISTRADOR');
+    expect(await screen.findByText('18 × Bolsa de 40 kg (720 kg)')).toBeTruthy();
+    expect(await screen.findByText('3 × Bolsa de 40 kg (120 kg)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Descargar Excel' })).toBeNull();
   });
 
   it('Administración con participaciones anteriores: aviso claro del servidor, sin nombres de esas personas, y total pendiente', async () => {

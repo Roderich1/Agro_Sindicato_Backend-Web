@@ -7,6 +7,7 @@ import type {
   SyncV1BaseUnit,
   UserRole,
 } from "@prisma/client";
+import { CallPackageView } from "../domain/call-package";
 import { ParticipationScope } from "../domain/consent";
 import { ProductTotalView } from "../domain/visibility";
 
@@ -109,7 +110,7 @@ export function toParticipationView(row: ParticipationRow | null, responsibleVer
   };
 }
 
-export interface CallProductView {
+export interface CallProductView extends Partial<CallPackageView> {
   product_ref: string;
   name: string;
   unit: PresentationUnit;
@@ -210,19 +211,21 @@ export interface ResponsibleChangeView {
   suspended_delegations: number;
 }
 
+type IdentifiedLineView = ParticipationLineView & CallPackageView & { product_name: string };
+
 export interface ParticipantView {
   participation_ref: string;
   name: string;
   status: JointPurchaseParticipationStatus;
   accepted_at: string;
-  lines: (ParticipationLineView & { product_name: string })[];
+  lines: IdentifiedLineView[];
 }
 
 export interface ClosingParticipantView {
   participation_ref: string;
   name: string;
   accepted_at: string;
-  lines: (ParticipationLineView & { product_name: string })[];
+  lines: IdentifiedLineView[];
 }
 
 export const GRANT_LABEL: Record<"PARTICIPANTS" | "MANAGE", string> = {
@@ -317,7 +320,7 @@ export interface ParticipantsViewV2 {
   participants: ParticipantView[];
 }
 
-export interface ClosingLineViewV2 extends ProductTotalViewV2 {
+export interface ClosingLineViewV2 extends ProductTotalViewV2, CallPackageView {
   product_ref: string;
   product_name: string;
   unit: PresentationUnit;

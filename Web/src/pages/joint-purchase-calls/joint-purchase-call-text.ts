@@ -11,6 +11,7 @@ import type {
 } from '../../types/joint-purchase-calls';
 import { collectiveError } from '../../lib/collective-text';
 import { COLLECTIVE_PATHS } from '../../app/navigation';
+import { formatCallQuantity } from './call-package';
 import { formatQuantity, type BaseUnit } from '../../lib/quantity';
 
 /**
@@ -363,6 +364,8 @@ const ERROR_TEXT: Record<string, string> = {
   CONSENT_REQUIRED: 'Falta la aceptación del aviso de participación.',
   PRODUCT_NOT_IN_CALL: 'Uno de los productos no forma parte de esta convocatoria.',
   QUANTITY_INVALID: 'Una de las cantidades no es válida.',
+  PACKAGE_INVALID: 'Cada presentación requiere una etiqueta y un contenido positivo exacto.',
+  PACKAGE_MULTIPLE_INVALID: 'La cantidad debe corresponder a un número entero de envases.',
   RATE_LIMITED: 'Demasiadas solicitudes seguidas. Espere un momento y vuelva a intentarlo.',
   TEMPORARILY_UNAVAILABLE: 'El servidor no pudo completar la acción en este momento. Vuelva a intentarlo en unos minutos.',
   // Nombres previos al servidor (redactados sólo con el contrato); se conservan por compatibilidad.
@@ -442,7 +445,7 @@ export function callOriginEditedText(origin: JointPurchaseCallOrigin): string {
 
 /** «11,5 L» o, si el dato no es un entero válido en unidad base, un aviso en lugar de una cifra dudosa. */
 export function quantityText(base: string | null | undefined, unit: BaseUnit): string {
-  return formatQuantity(base ?? null, unit) ?? 'Cifra no válida';
+  return formatCallQuantity(base ?? null, unit) ?? 'Cifra no válida';
 }
 
 /**

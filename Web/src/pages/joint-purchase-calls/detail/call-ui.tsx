@@ -1,3 +1,5 @@
+import { packageOrderText } from '../call-package';
+import type { JointPurchasePackage } from '../../../types/joint-purchase-calls';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   ACCESS_RULES,
@@ -76,7 +78,9 @@ export function CallTotal({
   total,
   baseUnit,
   open = false,
+  presentation,
 }: {
+  presentation?: JointPurchasePackage;
   total: JointPurchaseCallProductTotal;
   baseUnit: BaseUnit;
   /** Convocatoria abierta: sin personas todavía se dice «Sin pedidos todavía». */
@@ -84,13 +88,13 @@ export function CallTotal({
 }) {
   const state = totalState(total);
   if (total.visibility === 'VISIBLE' && total.total_quantity_base !== null) {
-    if (open && total.participant_count === 0)
+    if (open && total.participant_count === 0 && !presentation?.package_content_base)
       return (
         <Chip tone="hidden" size="md" testId="no-requests">
           Sin pedidos todavía
         </Chip>
       );
-    const figure = <QuantityFigure text={quantityText(total.total_quantity_base, baseUnit)} className="sm:text-4xl" />;
+    const figure = <OrderQuantity base={total.total_quantity_base} unit={baseUnit} presentation={presentation} />;
     if (!state.note) return figure;
     return (
       <span className="inline-flex max-w-full flex-col items-end gap-1 text-right">
@@ -109,6 +113,18 @@ export function CallTotal({
       {state.note && <span className="text-xs text-ink-muted">{state.note}</span>}
     </span>
   );
+}
+
+function OrderQuantity({ base, unit, presentation, compact = false }: {
+  base: string;
+  unit: BaseUnit;
+  presentation?: JointPurchasePackage;
+  compact?: boolean;
+}) {
+  const packaged = packageOrderText(base, unit, presentation);
+  return packaged
+    ? <span className="break-words text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">{packaged}</span>
+    : <QuantityFigure text={quantityText(base, unit)} size={compact ? 'md' : 'lg'} className={compact ? undefined : 'sm:text-4xl'} />;
 }
 
 export interface ProductLine {
@@ -275,7 +291,7 @@ export function ParticipantsTable({ caption, participants, productName }: { capt
       key: 'quantity',
       header: 'Cantidad',
       numeric: true,
-      cell: (row) => (row.line ? <QuantityFigure text={quantityText(row.line.quantity_base, row.line.base_unit)} size="md" /> : '—'),
+      cell: (row) => (row.line ? <OrderQuantity base={row.line.quantity_base} unit={row.line.base_unit} presentation={row.line} compact /> : '—'),
     },
     ...(showStatus
       ? [{ key: 'status', header: 'Estado', cell: (row: ParticipantRow) => (row.participant.status ? (PARTICIPATION_STATUS_LABEL[row.participant.status] ?? row.participant.status) : '') }]

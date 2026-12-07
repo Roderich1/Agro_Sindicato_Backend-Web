@@ -129,7 +129,12 @@ export interface JointPurchaseCallProductTotal {
   totals_basis: JointPurchaseCallTotalsBasis | null;
 }
 
-export interface JointPurchaseCallProduct {
+export interface JointPurchasePackage {
+  package_label?: string | null;
+  package_content_base?: string | null;
+}
+
+export interface JointPurchaseCallProduct extends JointPurchasePackage {
   position: number;
   product_ref: string;
   name: string;
@@ -249,7 +254,7 @@ export interface JointPurchaseResponsibleChange {
   suspended_delegations: number;
 }
 
-export interface JointPurchaseParticipantLine {
+export interface JointPurchaseParticipantLine extends JointPurchasePackage {
   product_ref: string;
   product_name: string;
   base_unit: BaseUnit;
@@ -283,7 +288,7 @@ export interface JointPurchaseCallParticipants {
   participants: JointPurchaseCallParticipant[];
 }
 
-export interface JointPurchaseCallClosingLine extends JointPurchaseCallProductTotal {
+export interface JointPurchaseCallClosingLine extends JointPurchaseCallProductTotal, JointPurchasePackage {
   product_ref: string;
   product_name: string;
   unit: 'L' | 'KG';
@@ -321,7 +326,7 @@ export interface JointPurchaseCallClosing {
 }
 
 /** Producto pedido al crear o editar: sólo su referencia (el servidor deduce la línea del borrador de origen). */
-export interface JointPurchaseCallProductInput {
+export interface JointPurchaseCallProductInput extends JointPurchasePackage {
   product_ref: string;
 }
 

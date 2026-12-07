@@ -69,9 +69,11 @@ export function ProductsCard({ call }: { call: JointPurchaseCallDetail }) {
             key: product.product_ref,
             testId: `call-product-${product.product_ref}`,
             name: product.name,
-            sub: open && product.totals.participant_count > 0 ? `${unitText(product.unit)} · ${peopleText(product.totals.participant_count)}` : unitText(product.unit),
+            sub: open && product.totals.participant_count > 0
+              ? `${product.package_label ?? unitText(product.unit)} · ${peopleText(product.totals.participant_count)}`
+              : product.package_label ?? unitText(product.unit),
             value: open ? (
-              <CallTotal total={product.totals} baseUnit={product.base_unit} open />
+              <CallTotal total={product.totals} baseUnit={product.base_unit} presentation={product} open />
             ) : draft ? (
               <span className="text-sm text-ink-muted">{product.reference ? referenceText(product.reference, product.base_unit) : 'Del catálogo, sin referencia'}</span>
             ) : null,

@@ -1,3 +1,4 @@
+import { callPackageView } from "../../domain/call-package";
 import { UserRole } from "@prisma/client";
 import { PrismaService } from "@/shared/infrastructure/persistence/prisma/prisma.service";
 import { CallHttpError, InstitutionalActor } from "../../domain/call-error";
@@ -107,6 +108,11 @@ export async function getCallParticipants(
   });
   const rows = all.filter((row) => access.visibility.canSeeParticipation(row));
   const pending = access.visibility.pendingConsentCount(all);
+  const products = await prisma.jointPurchaseCallProduct.findMany({
+    where: { callId: call.id },
+    select: { productId: true, packageLabel: true, packageContentBase: true },
+  });
+  const packageOf = new Map(products.map((p) => [p.productId, p]));
   return {
     contractVersion: 2,
     call_id: call.id,
@@ -126,6 +132,7 @@ export async function getCallParticipants(
         product_name: line.product.name,
         base_unit: line.baseUnit,
         quantity_base: line.quantityBase.toString(),
+        ...callPackageView(packageOf.get(line.productId)),
       })),
     })),
   };
@@ -149,9 +156,9 @@ export async function renderClosingView(
   const order = await db.jointPurchaseCallProduct.findMany({
     where: { callId: call.id },
     orderBy: { position: "asc" },
-    select: { productId: true, product: { select: { name: true } } },
+    select: { productId: true, packageLabel: true, packageContentBase: true, product: { select: { name: true } } },
   });
-  const nameOf = new Map(order.map((p) => [p.productId, p.product.name]));
+  const productOf = new Map(order.map((p) => [p.productId, p]));
   const position = new Map(order.map((p, index) => [p.productId, index]));
   const lines = [...closing.lines].sort((a, b) => (position.get(a.productId) ?? 0) - (position.get(b.productId) ?? 0));
   const frozen = await frozenParticipations(db, call.id);
@@ -171,7 +178,8 @@ export async function renderClosingView(
       accepted_at: row.acceptedAt.toISOString(),
       lines: row.lines.map((line) => ({
         product_ref: line.productId,
-        product_name: nameOf.get(line.productId) ?? "",
+        product_name: productOf.get(line.productId)?.product.name ?? "",
+        ...callPackageView(productOf.get(line.productId)),
         base_unit: baseOf.get(line.productId) ?? "ML",
         quantity_base: line.quantityBase.toString(),
       })),
@@ -194,6 +202,7 @@ export async function renderClosingView(
       product_name: line.product.name,
       unit: presentationUnit(line.baseUnit),
       base_unit: line.baseUnit,
+      ...callPackageView(productOf.get(line.productId)),
       ...access.visibility.productTotal(
         line.totalQuantityBase,
         line.participantCount,

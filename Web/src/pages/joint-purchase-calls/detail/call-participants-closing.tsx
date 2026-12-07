@@ -194,7 +194,7 @@ export function ClosingPanel({
                   testId: `closing-line-${line.product_ref}`,
                   name: line.product_name,
                   sub: line.participant_count > 0 ? `${unitText(line.base_unit)} · ${peopleText(line.participant_count)}` : `${unitText(line.base_unit)} · Nadie lo pidió`,
-                  value: <CallTotal total={line} baseUnit={line.base_unit} />,
+                  value: <CallTotal total={line} baseUnit={line.base_unit} presentation={line} />,
                 }))}
               />
             )}

@@ -354,12 +354,67 @@ describe('Compras conjuntas: lista (E2 §6)', () => {
         campaign_id: CAMPAIGN.id,
         name: 'Herbicidas de verano',
         deadline_at: new Date('2099-12-01T18:00').toISOString(),
-        products: [{ product_ref: 'p-3' }],
+        products: [{ product_ref: 'p-3', package_label: null, package_content_base: null }],
       }),
     );
     const probe = await screen.findByTestId('detail-probe');
     expect(probe.textContent).toBe('detalle de la convocatoria c-9');
     expect(probe.getAttribute('data-message')).toMatch(/Borrador «Herbicidas de verano» creado/);
+  });
+
+  it('crea con tamaños predefinidos y personalizados convertidos a unidades base exactas', async () => {
+    vi.mocked(jointPurchaseCallsService.create).mockResolvedValue(CREATED);
+    renderForm(<JointPurchaseCallForm campaignId={CAMPAIGN.id} campaignName="Campaña de prueba" onClose={vi.fn()} onSaved={vi.fn()} />);
+    const form = within(dialog());
+    fireEvent.change(form.getByLabelText('Nombre'), { target: { value: 'Por envase' } });
+    fireEvent.change(form.getByLabelText('Fecha y hora límite'), { target: { value: '2099-12-01T18:00' } });
+    fireEvent.click(await form.findByRole('checkbox', { name: /Urea/ }));
+    fireEvent.click(form.getByRole('checkbox', { name: /Glifosato 48 SL/ }));
+    const solid = form.getByLabelText('Modo de pedido de Urea') as HTMLSelectElement;
+    expect(solid.value).toBe('free');
+    fireEvent.change(solid, { target: { value: 'package' } });
+    const solidPreset = form.getByLabelText('Presentación de Urea');
+    expect(within(solidPreset).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Bolsa de 25 kg', 'Bolsa de 40 kg', 'Bolsa de 50 kg', 'Bolsa de 1 kg', 'Personalizado',
+    ]);
+    fireEvent.change(solidPreset, { target: { value: 'Bolsa de 40 kg' } });
+    fireEvent.change(form.getByLabelText('Modo de pedido de Glifosato 48 SL'), { target: { value: 'package' } });
+    const liquidPreset = form.getByLabelText('Presentación de Glifosato 48 SL');
+    expect(within(liquidPreset).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Bidón de 20 L', 'Galón de 5 L', 'Botella de 1 L', 'Frasco de 250 mL', 'Personalizado',
+    ]);
+    fireEvent.change(liquidPreset, { target: { value: 'custom' } });
+    expect(within(form.getByLabelText('Unidad del envase')).getAllByRole('option').map((option) => option.textContent))
+      .toEqual(['L', 'mL']);
+    fireEvent.change(form.getByLabelText('Etiqueta'), { target: { value: ' Botella de 1,25 L ' } });
+    const content = form.getByLabelText('Contenido por envase');
+    fireEvent.change(content, { target: { value: '0,0001' } });
+    const submit = form.getByRole('button', { name: 'Crear borrador' });
+    fireEvent.click(submit);
+    expect(jointPurchaseCallsService.create).not.toHaveBeenCalled();
+    expect(form.getByText('Revise las presentaciones de los productos seleccionados.')).toBeTruthy();
+
+    fireEvent.change(content, { target: { value: '1,25' } });
+    fireEvent.click(submit);
+    await waitFor(() => expect(jointPurchaseCallsService.create).toHaveBeenCalledWith(expect.objectContaining({
+      products: [
+        { product_ref: 'p-3', package_label: 'Bolsa de 40 kg', package_content_base: '40000' },
+        { product_ref: 'p-1', package_label: 'Botella de 1,25 L', package_content_base: '1250' },
+      ],
+    })));
+  });
+
+  it('recupera la presentación del borrador y permite volver a pedido libre', async () => {
+    vi.mocked(jointPurchaseCallsService.update).mockResolvedValue(CREATED);
+    const call = { ...CREATED, products: [{ ...CREATED.products[0]!, package_label: 'Bolsa de 40 kg', package_content_base: '40000' }] };
+    renderForm(<JointPurchaseCallForm campaignId={CAMPAIGN.id} campaignName="Campaña de prueba" call={call} onClose={vi.fn()} onSaved={vi.fn()} />);
+    const form = within(dialog());
+    expect((await form.findByLabelText('Presentación de Urea') as HTMLSelectElement).value).toBe('Bolsa de 40 kg');
+    fireEvent.change(form.getByLabelText('Modo de pedido de Urea'), { target: { value: 'free' } });
+    fireEvent.click(form.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(jointPurchaseCallsService.update).toHaveBeenCalledWith(call.call_id, expect.objectContaining({
+      products: [{ product_ref: 'p-3', package_label: null, package_content_base: null }],
+    })));
   });
 
   it('en edición excluye la convocatoria y descarta datos de la campaña o producto anterior', async () => {
@@ -458,6 +513,8 @@ describe('Compras conjuntas: lista (E2 §6)', () => {
     expect(within(dialog()).getByTestId('proposal-reference-note').textContent).toMatch(/sólo como referencia/);
 
     fireEvent.click(within(disclosed).getByRole('checkbox'));
+    fireEvent.change(within(disclosed).getByLabelText('Modo de pedido de Glifosato 48 SL'), { target: { value: 'package' } });
+    fireEvent.change(within(disclosed).getByLabelText('Presentación de Glifosato 48 SL'), { target: { value: 'Frasco de 250 mL' } });
     const reference = within(disclosed).getByRole('region', { name: 'Solicitudes de convocatorias anteriores' });
     expect(within(suppressed).queryByRole('region')).toBeNull();
     expect(await within(reference).findByText(/Sin convocatorias cerradas para este producto/)).toBeTruthy();
@@ -468,8 +525,8 @@ describe('Compras conjuntas: lista (E2 §6)', () => {
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Crear borrador' }));
     await waitFor(() =>
       expect(jointPurchaseCallsService.create).toHaveBeenCalledWith(
-        // `CreateCallDto`: los productos llevan sólo `product_ref`; el servidor deduce la línea de origen.
-        expect.objectContaining({ source_proposal_id: 'pr-1', products: [{ product_ref: 'p-1' }] }),
+        // El servidor deduce la línea de origen a partir de product_ref.
+        expect.objectContaining({ source_proposal_id: 'pr-1', products: [{ product_ref: 'p-1', package_label: 'Frasco de 250 mL', package_content_base: '250' }] }),
       ),
     );
   });
@@ -649,7 +706,7 @@ describe('Compras conjuntas: «Preparar convocatoria» desde un borrador de prop
         campaign_id: CAMPAIGN.id,
         name: 'Desde el borrador',
         deadline_at: new Date('2099-12-01T18:00').toISOString(),
-        products: [{ product_ref: 'p-1' }],
+        products: [{ product_ref: 'p-1', package_label: null, package_content_base: null }],
         source_proposal_id: 'pr-1',
       }),
     );

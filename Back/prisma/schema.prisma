@@ -1964,15 +1964,17 @@ model JointPurchaseCall {
 /// mientras la convocatoria está OPEN y NULL en otro caso: índice único parcial
 /// (tenantId, openCampaignId, productId) en la migración (E2-D3).
 model JointPurchaseCallProduct {
-  callId           String         @db.Uuid
-  position         Int
-  tenantId         String
-  productId        String
-  baseUnit         SyncV1BaseUnit
-  openCampaignId   String?
+  callId             String         @db.Uuid
+  position           Int
+  tenantId           String
+  productId          String
+  baseUnit           SyncV1BaseUnit
+  openCampaignId     String?
+  packageLabel       String?
+  packageContentBase BigInt?
   /// Línea de origen (proposalId, position) de un borrador F07: sólo referencia.
-  sourceProposalId String?        @db.Uuid
-  sourcePosition   Int?
+  sourceProposalId   String?        @db.Uuid
+  sourcePosition     Int?
 
   call       JointPurchaseCall          @relation(fields: [callId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   product    Product                    @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Restrict)

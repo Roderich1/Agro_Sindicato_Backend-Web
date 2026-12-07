@@ -6,6 +6,8 @@ import {
 } from './joint-purchase-call-text';
 import type { JointPurchaseCallDetail } from '../../types/joint-purchase-calls';
 import { CatalogPicker, FieldError, ProposalPicker } from './call-form-pickers';
+import { CallPackageField } from './call-package-field';
+import type { BaseUnit } from '../../lib/quantity';
 import { ClosedCallReferences } from './closed-call-reference';
 import { MAX_NAME, SOURCES, useCallForm } from './use-call-form';
 
@@ -47,7 +49,7 @@ export function JointPurchaseCallForm({
             <Button variant="secondary" onClick={onClose} disabled={form.busy}>
               Cancelar
             </Button>
-            <Button onClick={() => void form.submit()} disabled={blocked} busy={form.busy}>
+            <Button onClick={() => void form.submit(Date.now())} disabled={blocked} busy={form.busy}>
               {form.editing ? 'Guardar cambios' : 'Crear borrador'}
             </Button>
           </>
@@ -97,9 +99,17 @@ export function JointPurchaseCallForm({
             excludeCallId={call?.call_id}
             showDeclaredNeed={form.source === 'catalog'}
           >
-            {(renderReference) => form.source === 'catalog' ? (
-              <CatalogPicker selected={form.catalogRefs} onChange={form.setCatalogRefs} renderReference={renderReference} />
-            ) : (
+            {(renderReference) => {
+              const renderSelected = (ref: string, name: string, unit: BaseUnit) => (
+                <>
+                  <CallPackageField name={name} unit={unit} draft={form.packages.get(ref)}
+                    onChange={(draft) => form.setPackage(ref, draft)} invalid={form.errors.packages?.has(ref) === true} />
+                  {renderReference(ref)}
+                </>
+              );
+              return form.source === 'catalog' ? (
+                <CatalogPicker selected={form.catalogRefs} onChange={form.setCatalogRefs} renderSelected={renderSelected} />
+              ) : (
               <ProposalPicker
                 campaignId={campaignId}
                 proposalId={form.proposalId}
@@ -108,9 +118,10 @@ export function JointPurchaseCallForm({
                 onProposal={form.showProposal}
                 selected={form.positions}
                 onChange={form.setPositions}
-                renderReference={renderReference}
+                renderSelected={renderSelected}
               />
-            )}
+              );
+            }}
           </ClosedCallReferences>
           {form.ignored > 0 && form.source === 'proposal' && (
             <Notice kind="warn" compact>
@@ -127,6 +138,7 @@ export function JointPurchaseCallForm({
             </Notice>
           )}
           <FieldError id="call-products-error" text={form.overLimit ? undefined : form.errors.products} />
+          {form.errors.packages && <p role="alert" className="text-sm text-danger-text">Revise las presentaciones de los productos seleccionados.</p>}
         </fieldset>
         {!form.editing && <p className="text-sm text-ink-muted">{CREATE_AS_DRAFT_NOTE}</p>}
       </div>

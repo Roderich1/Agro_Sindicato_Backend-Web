@@ -1,3 +1,4 @@
+import { callPackageView } from "../../domain/call-package";
 import { JointPurchaseCallStatus, SyncV1BaseUnit } from "@prisma/client";
 import { releaseIsVisible, releaseVisibility, ReleaseVisibility } from "@/modules/collective/application/summary/collective-release-visibility";
 import { CollectiveConfig } from "@/modules/collective/application/collective-config";
@@ -148,6 +149,7 @@ export async function renderDetailView(
       name: product.product.name,
       unit: presentationUnit(product.baseUnit),
       base_unit: product.baseUnit,
+      ...callPackageView(product),
       is_active: product.product.isActive,
       reference: referenceOf(product.sourceLine, disclosureAuthorized),
       totals: productTotalOf(access.visibility, totals, product.productId),

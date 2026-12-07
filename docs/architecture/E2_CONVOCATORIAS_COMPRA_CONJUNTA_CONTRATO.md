@@ -203,6 +203,14 @@ Respuestas con `Cache-Control: no-store` y errores `{ "errorCode" }` (sin eco de
 
 Errores del agricultor: 404 `CALL_NOT_FOUND` (inexistente u otro tenant), 409 `CALL_NOT_OPEN` (`reason`), 409 `STALE_SEQUENCE` (con `participation` vigente), 409 `OPERATION_ID_REUSED`, 409 `CONSENT_REQUIRED`, 422 `PRODUCT_NOT_IN_CALL`, 422 `QUANTITY_INVALID`, 400 `PAYLOAD_INVALID`.
 
+### Presentación opcional por producto
+
+En el alta y el reemplazo de productos de un borrador, cada producto acepta los campos `package_label` y `package_content_base`. Ambos se omiten o son nulos en un pedido libre. Una presentación requiere una etiqueta de 1 a 80 caracteres tras recortar espacios y un entero decimal positivo como cadena en la unidad base del producto. Por ejemplo, `{"package_label":"Bolsa de 40 kg","package_content_base":"40000"}` se aplica a un producto en `G`. Un par inválido recibe HTTP 422 con `PACKAGE_INVALID`. La presentación queda fija después de abrir la convocatoria.
+
+Las vistas institucionales de productos, cierre y detalle autorizado incluyen ambos campos, nulos en pedido libre. En la lista y el histórico del agricultor se incluyen para productos con envase. Los productos libres conservan su forma previa para los clientes que validan las claves estrictamente. Instale una versión de Mobile compatible con estos campos antes de abrir convocatorias por envase para usuarios que todavía utilicen un lector estricto.
+
+La participación conserva la escritura de `quantity_base` en `ML` o `G`. Con envase, un pedido de tres bolsas de 40 kg envía `"120000"`. Un valor como `"50000"` recibe HTTP 422 con `PACKAGE_MULTIPLE_INVALID`, preservando la participación anterior si existe. El consolidado conserva la cantidad base exacta, y la Web presenta el número de envases junto al equivalente cuando la política de divulgación permite mostrar la cifra.
+
 ## 5. Mobile
 
 **Esquema v16** (aditivo, helper idempotente):

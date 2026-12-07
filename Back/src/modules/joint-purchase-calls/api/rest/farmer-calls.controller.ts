@@ -109,7 +109,7 @@ export class FarmerCallsController {
     409,
     "CALL_NOT_OPEN (reason DEADLINE_PASSED|CLOSED|CANCELLED|DRAFT), STALE_SEQUENCE (participation vigente), OPERATION_ID_REUSED, ORDER_CONSENT_REQUIRED (falta una autorización vigente para Administración) o APP_UPDATE_REQUIRED (contratos 1–3). El reintento exacto de una operación ya aceptada conserva su respuesta.",
   )
-  @error(422, "PRODUCT_NOT_IN_CALL o QUANTITY_INVALID.")
+  @error(422, "PRODUCT_NOT_IN_CALL, QUANTITY_INVALID o PACKAGE_MULTIPLE_INVALID (la cantidad debe ser un múltiplo del contenido).")
   @error(429, "Límite de solicitudes.")
   async confirm(@Req() request: SyncV1Request, @Param("id") id: string, @Body() body: ConfirmParticipationDto) {
     return forContract(request, await legacyErrors(request, () => this.farmer.confirm(farmerOf(request), id, body, contractOf(request))));

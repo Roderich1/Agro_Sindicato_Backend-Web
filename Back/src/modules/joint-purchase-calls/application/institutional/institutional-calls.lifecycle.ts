@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { CallHttpError, InstitutionalActor } from "../../domain/call-error";
+import { callPackageView } from "../../domain/call-package";
 import { isEditable } from "../../domain/call-state";
 import { SERVER_ID } from "../../domain/participation-input";
 import { requireManage } from "../call-access";
@@ -150,7 +151,7 @@ export async function patchCall(
       const proposalId = proposalChanged
         ? await requireProposal(tx, actor.tenantId, call.campaignId, command.source_proposal_id ?? null)
         : call.sourceProposalId;
-      const requested = command.products ?? call.products.map((p) => ({ product_ref: p.productId }));
+      const requested = command.products ?? call.products.map((p) => ({ product_ref: p.productId, ...callPackageView(p) }));
       const products = await resolveProducts(tx, actor.tenantId, requested, proposalId);
       await tx.jointPurchaseCallProduct.deleteMany({ where: { callId: call.id } });
       await tx.jointPurchaseCallProduct.createMany({

@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { QUANTITY_MAX } from "@/modules/sync-v1/domain/envelope";
 import { PrismaService } from "@/shared/infrastructure/persistence/prisma/prisma.service";
 import { CallErrorCode, CallHttpError, FarmerContext } from "../../domain/call-error";
+import { isPackageMultiple } from "../../domain/call-package";
 import { notOpenReason } from "../../domain/call-state";
 import {
   authorizesAdministration,
@@ -58,7 +59,7 @@ async function decideParticipation(
       deadlineAt: true,
       openedAt: true,
       responsibleVersion: true,
-      products: { select: { productId: true, baseUnit: true } },
+      products: { select: { productId: true, baseUnit: true, packageContentBase: true } },
     },
   });
   const view = (row: CurrentParticipation | null) => toParticipationView(row, call.responsibleVersion);
@@ -127,8 +128,14 @@ async function decideParticipation(
     if (!reusesAuthorization && !hasOrderAuthorization(operation, existing, call.openedAt, now)) {
       return reject("ORDER_CONSENT_REQUIRED", 409);
     }
-    const baseOf = new Map(call.products.map((p) => [p.productId, p.baseUnit]));
-    if (operation.lines.some((line) => !baseOf.has(line.productRef))) return reject("PRODUCT_NOT_IN_CALL", 422);
+    const productOf = new Map(call.products.map((p) => [p.productId, p]));
+    for (const line of operation.lines) {
+      const product = productOf.get(line.productRef);
+      if (!product) return reject("PRODUCT_NOT_IN_CALL", 422);
+      if (!isPackageMultiple(line.quantityBase, product.packageContentBase)) {
+        return reject("PACKAGE_MULTIPLE_INVALID", 422);
+      }
+    }
     const others = await tx.jointPurchaseParticipationLine.groupBy({
       by: ["productId"],
       where: { participation: { callId, status: "ACTIVE", memberId: { not: context.memberId } } },
@@ -156,7 +163,7 @@ async function decideParticipation(
       data: operation.lines.map((line) => ({
         participationId: saved.id,
         productId: line.productRef,
-        baseUnit: baseOf.get(line.productRef)!,
+        baseUnit: productOf.get(line.productRef)!.baseUnit,
         quantityBase: line.quantityBase,
       })),
     });

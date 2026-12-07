@@ -114,7 +114,7 @@ export class InstitutionalCallsController {
   @error(404, "CAMPAIGN_NOT_FOUND, PRODUCT_NOT_FOUND o PROPOSAL_NOT_FOUND (inexistente o de otro tenant).")
   @error(
     422,
-    "DEADLINE_IN_PAST, CAMPAIGN_NOT_ELIGIBLE, RESPONSIBLE_NOT_ELIGIBLE, PRODUCT_INACTIVE, PRODUCT_UNIT_UNSUPPORTED, PRODUCT_NOT_CANONICAL, PRODUCT_DUPLICATED o PROPOSAL_CAMPAIGN_MISMATCH.",
+    "DEADLINE_IN_PAST, CAMPAIGN_NOT_ELIGIBLE, RESPONSIBLE_NOT_ELIGIBLE, PRODUCT_INACTIVE, PRODUCT_UNIT_UNSUPPORTED, PRODUCT_NOT_CANONICAL, PRODUCT_DUPLICATED, PROPOSAL_CAMPAIGN_MISMATCH o PACKAGE_INVALID (etiqueta y contenido deben formar un par válido).",
   )
   create(@CurrentUser() user: AuthenticatedPrincipal, @Body() dto: CreateCallDto) {
     return this.calls.create(actorOf(user), dto);
@@ -145,7 +145,7 @@ export class InstitutionalCallsController {
   @error(403, "Rol distinto de DIRECTIVA o ADMINISTRADOR, o MANAGE_FORBIDDEN: ni responsable ni permiso MANAGE (§10.2).")
   @error(404, "CALL_NOT_FOUND, PRODUCT_NOT_FOUND o PROPOSAL_NOT_FOUND.")
   @error(409, "CALL_NOT_EDITABLE (con status): ya no está en DRAFT.")
-  @error(422, "Las mismas validaciones que al crear.")
+  @error(422, "Las mismas validaciones que al crear, incluido PACKAGE_INVALID.")
   patch(@CurrentUser() user: AuthenticatedPrincipal, @Param("id") id: string, @Body() dto: PatchCallDto) {
     return this.calls.patch(actorOf(user), id, dto);
   }

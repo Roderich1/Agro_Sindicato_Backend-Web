@@ -26,6 +26,21 @@ const total = (over: Partial<JointPurchaseCallProductTotal>): JointPurchaseCallP
  * total pendiente» y «Sin pedidos todavía».
  */
 describe('05 §13 con E4 §5.2: estado del total de un producto en una convocatoria', () => {
+  it('muestra cero envases y su equivalente cuando el total provisional es visible', () => {
+    render(<CallTotal total={total({ visibility: 'VISIBLE', total_quantity_base: '0', participant_count: 0 })}
+      baseUnit="G" presentation={{ package_label: 'Bolsa de 40 kg', package_content_base: '40000' }} open />);
+    expect(screen.getByText('0 × Bolsa de 40 kg (0 kg)')).toBeTruthy();
+  });
+
+  it('muestra submúltiplos exactos en pedidos libres y no deriva envases de un total oculto', () => {
+    const { rerender } = render(<CallTotal total={total({ visibility: 'VISIBLE', total_quantity_base: '500' })} baseUnit="ML" />);
+    expect(screen.getByText('mL').parentElement?.textContent).toBe('500 mL');
+    rerender(<CallTotal total={total({ visibility: 'PENDING_CONSENT', total_quantity_base: '720000' })}
+      baseUnit="G" presentation={{ package_label: 'Bolsa de 40 kg', package_content_base: '40000' }} />);
+    expect(screen.getByTestId('hidden-total')).toBeTruthy();
+    expect(screen.queryByText(/Bolsa de 40 kg/)).toBeNull();
+  });
+
   it('VISIBLE con ROLE_CONSENT: la cifra con su unidad, sin notas', () => {
     render(<CallTotal total={total({ visibility: 'VISIBLE', total_quantity_base: '23000', totals_basis: 'ROLE_CONSENT' })} baseUnit="ML" />);
     expect(document.body.textContent).toBe('23 L');
