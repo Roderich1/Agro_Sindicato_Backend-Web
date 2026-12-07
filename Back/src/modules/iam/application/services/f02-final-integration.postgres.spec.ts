@@ -8,7 +8,6 @@ import cookieParser = require("cookie-parser");
 import { randomUUID } from "node:crypto";
 // @ts-expect-error supertest has no declaration in the baseline test setup.
 import request = require("supertest");
-import { LegacyPrivateWritesConfig } from "@/shared/api/legacy-private-writes";
 
 const postgresUrl = process.env["F02_FINAL_PG_TEST_URL"];
 const describePostgres = postgresUrl ? describe : describe.skip;
@@ -20,7 +19,6 @@ describePostgres("F02-IAM-05 final HTTP/PostgreSQL integration", () => {
     tenantA: randomUUID(), tenantB: randomUUID(),
     director: randomUUID(), farmer: randomUUID(), outsider: randomUUID(),
     directorMember: randomUUID(), farmerMember: randomUUID(), outsiderMember: randomUUID(),
-    ownPlot: randomUUID(), otherPlot: randomUUID(), foreignPlot: randomUUID(),
   };
   const password = "F02-Final-Password-123!";
   const email = `director-${id.director}@example.test`;
@@ -33,12 +31,8 @@ describePostgres("F02-IAM-05 final HTTP/PostgreSQL integration", () => {
     process.env["JWT_SECRET"] = "f02-final-jwt-secret-long-enough-123";
     process.env["JWT_REFRESH_SECRET"] = "f02-final-refresh-secret-long-enough-123";
     const { AppModule } = await import("@/app.module");
-    // #81 PHASE 6: these ownership checks run on the ROLLBACK path
-    // (LEGACY_PRIVATE_WRITES_ROLLBACK=enabled); by default the legacy private
-    // writes answer 403 LEGACY_ROUTE_CLOSED (f81-phase6-legacy-writes spec).
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideGuard(ThrottlerGuard).useValue({ canActivate: () => true })
-      .overrideProvider(LegacyPrivateWritesConfig).useValue({ rollback: true })
       .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix("api/v1");
@@ -60,11 +54,6 @@ describePostgres("F02-IAM-05 final HTTP/PostgreSQL integration", () => {
       { id: id.directorMember, tenantId: id.tenantA, userId: id.director, role: "DIRECTIVA" },
       { id: id.farmerMember, tenantId: id.tenantA, userId: id.farmer, role: "AGRICULTOR" },
       { id: id.outsiderMember, tenantId: id.tenantB, userId: id.outsider, role: "AGRICULTOR" },
-    ] });
-    await prisma.plot.createMany({ data: [
-      { id: id.ownPlot, tenantId: id.tenantA, ownerUserId: id.director, name: "Own" },
-      { id: id.otherPlot, tenantId: id.tenantA, ownerUserId: id.farmer, name: "Other" },
-      { id: id.foreignPlot, tenantId: id.tenantB, ownerUserId: id.outsider, name: "Foreign" },
     ] });
   }, 30_000);
 
@@ -118,17 +107,25 @@ describePostgres("F02-IAM-05 final HTTP/PostgreSQL integration", () => {
   });
 
   it("enforces cross-user, cross-tenant and authority-field isolation with a real JWT", async () => {
-    const session = await request(app.getHttpServer()).post("/api/v1/auth/v2/login")
+    const http = request(app.getHttpServer());
+    const session = await http.post("/api/v1/auth/v2/login")
       .send({ email: `farmer-${id.farmer}@example.test`, password, refreshTransport: "BODY" });
     expect(session.status).toBe(200);
-    const token = session.body.accessToken;
-    expect((await request(app.getHttpServer()).patch(`/api/v1/plots/${id.ownPlot}`)
-      .set(bearer(token)).send({ name: "cross-user" })).status).toBe(404);
-    expect((await request(app.getHttpServer()).patch(`/api/v1/plots/${id.foreignPlot}`)
-      .set(bearer(token)).send({ name: "cross-tenant" })).status).toBe(404);
+    const auth = bearer(session.body.accessToken);
+    for (const ownerEmail of [email, `outside-${id.outsider}@example.test`]) {
+      const owner = await http.post("/api/v1/auth/login")
+        .send({ email: ownerEmail, password });
+      expect(owner.status).toBe(200);
+      const ownerAuth = bearer(owner.body.accessToken);
+      const registration = await http.post("/api/v1/auth/clients").set(ownerAuth).send({ clientId: randomUUID() });
+      expect(registration.status).toBe(201);
+      const revoke = `/api/v1/auth/clients/${registration.body.registrationId}/revoke`;
+      expect((await http.post(revoke).set(auth)).status).toBe(404);
+      expect((await http.post(revoke).set(ownerAuth)).status).toBe(201);
+    }
     for (const field of ["tenantId", "ownerUserId", "actorUserId", "role"]) {
-      const response = await request(app.getHttpServer()).post("/api/v1/plots")
-        .set(bearer(token)).send({ name: `forged-${field}`, [field]: id.tenantB });
+      const response = await http.post("/api/v1/auth/clients")
+        .set(auth).send({ clientId: randomUUID(), [field]: id.tenantB });
       expect(response.status).toBe(400);
     }
   });

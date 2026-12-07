@@ -1,23 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 import { seedBase } from './seed/seed-base';
-import { seedFarmFlows } from './seed/seed-farm-flows';
-import { seedJointAndOps } from './seed/seed-joint-and-ops';
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const base = await seedBase(prisma);
-  if (base.marker) {
-    console.log('Seed demo masivo ya estaba cargado. No se duplicaron datos.');
-    return;
-  }
-
-  const allLots = await seedFarmFlows(prisma, base);
-  await seedJointAndOps(prisma, base, allLots);
-
-  console.log(
-    `Seed demo masivo completado: ${base.farmers.length} agricultores, ${base.products.length} productos, ${allLots.length} lotes.`,
-  );
+  const { farmers, products } = await seedBase(prisma);
+  console.log(`Seed de identidad, campanas y catalogo completado: ${farmers} agricultores, ${products} productos.`);
 }
 
 main()

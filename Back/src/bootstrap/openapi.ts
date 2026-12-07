@@ -5,7 +5,7 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
     .setTitle("Agrochemical Inventory API")
     .setDescription(
-      "API central de identidad, membresia, contratos autorizados, campanas y catalogos compartidos, con autenticacion versionada. Algunos endpoints legacy permanecen por compatibilidad; su presencia en OpenAPI no los convierte en arquitectura target del Proyecto de Grado.",
+      "API central de identidad, membresia, contratos autorizados, campanas y catalogos compartidos, con autenticacion versionada. La autenticacion legacy V1 se conserva por compatibilidad. La operacion privada del agricultor se registra en Mobile.",
     )
     .setVersion("0.1.0")
     .addBearerAuth()

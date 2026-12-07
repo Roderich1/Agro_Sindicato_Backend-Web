@@ -56,8 +56,6 @@ export default [
   {
     files: [
       'src/modules/backups/infrastructure/s3/**/*.ts',
-      'src/modules/inventory/application/use-cases/stock/**/*.ts',
-      'src/modules/plots/application/use-cases/plot-flow/**/*.ts',
       'src/modules/collective/application/summary/**/*.ts',
       'src/modules/proposal-estimation/application/link/**/*.ts',
       'src/modules/joint-purchase-calls/application/farmer/**/*.ts',

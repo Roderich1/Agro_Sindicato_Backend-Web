@@ -2,7 +2,12 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { AuditAction, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '@/shared/infrastructure/persistence/prisma/prisma.service';
-import { CreateProductDto, ListProductsQueryDto, UpdateProductDto } from '../dto/product-catalog.dto';
+import {
+  CreateProductDto,
+  ListProductsQueryDto,
+  UpdateProductDto,
+  UpdateProductInventorySettingsDto,
+} from '../dto/product-catalog.dto';
 
 /** Bitácora codes of the institutional catalogue changes (RF-25, D-01), in `metadata.event`. */
 export type ProductAuditEvent = 'PRODUCT_CREATED' | 'PRODUCT_UPDATED' | 'PRODUCT_DEACTIVATED';
@@ -155,6 +160,41 @@ export class ProductCatalogUseCase {
     }
 
     return this.map(updated);
+  }
+
+  async updateSettings(
+    tenantId: string,
+    productId: string,
+    dto: UpdateProductInventorySettingsDto,
+  ) {
+    const product = await this.prisma.product.findFirst({
+      where: { id: productId, tenantId },
+    });
+
+    if (!product) {
+      throw new NotFoundException('El producto no existe en este sindicato.');
+    }
+
+    return this.prisma.product.update({
+      where: { id: productId },
+      data: {
+        ...(dto.category !== undefined ? { category: dto.category } : {}),
+        ...(dto.minimumStock !== undefined
+          ? { minimumStock: this.toDecimal(dto.minimumStock) }
+          : {}),
+        ...(dto.expirationWarningDays !== undefined
+          ? { expirationWarningDays: dto.expirationWarningDays }
+          : {}),
+      },
+      select: {
+        id: true,
+        name: true,
+        category: true,
+        unit: true,
+        minimumStock: true,
+        expirationWarningDays: true,
+      },
+    });
   }
 
   async deactivate(tenantId: string, actorUserId: string, productId: string) {

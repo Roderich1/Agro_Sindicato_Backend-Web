@@ -1,7 +1,5 @@
 import { Prisma, PrismaClient, UserRole } from '@prisma/client';
 
-export const DEMO_MARKER = 'massive-flow-v1';
-
 export const farmersSeed = [
   ['Juan Perez', 'juan.perez@agro.local'],
   ['Maria Choque', 'maria.choque@agro.local'],
@@ -16,8 +14,6 @@ export const farmersSeed = [
   ['Jose Salvatierra', 'jose.salvatierra@agro.local'],
   ['Lucia Mercado', 'lucia.mercado@agro.local'],
 ] as const;
-
-export const cropNames = ['Soya', 'Maiz', 'Arroz', 'Girasol', 'Sorgo', 'Trigo', 'Frejol', 'Mani'];
 
 export const productSeed = [
   ['Glifosato 48 SL', 'Herbicida', 'Glifosato', 'IV - Poco peligroso', 'L'],
@@ -35,16 +31,6 @@ export const productSeed = [
   ['Aceite Agricola Mineral', 'Coadyuvante', 'Aceite mineral', 'IV - Poco peligroso', 'L'],
   ['Adherente Siliconado', 'Coadyuvante', 'Organosiliconado', 'IV - Poco peligroso', 'L'],
 ] as const;
-
-export function addDays(date: Date, days: number) {
-  const next = new Date(date);
-  next.setDate(next.getDate() + days);
-  return next;
-}
-
-export function money(value: number) {
-  return new Prisma.Decimal(value.toFixed(2));
-}
 
 export function qty(value: number) {
   return new Prisma.Decimal(value.toFixed(4));

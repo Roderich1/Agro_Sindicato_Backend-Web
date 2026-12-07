@@ -12,7 +12,6 @@ import { configureBackupsBodyGuard } from "@/modules/backups/api/rest/backups-bo
 import { BACKUP_STORAGE, BackupStorage } from "@/modules/backups/domain/backup-storage.port";
 import { CollectivePolicyActivation } from "@/modules/collective/application/collective-policy-activation";
 import { configureSyncV1BodyParser } from "../api/rest/sync-v1-body";
-import { LegacyPrivateWritesConfig } from "@/shared/api/legacy-private-writes";
 import cookieParser = require("cookie-parser");
 
 /**
@@ -65,11 +64,6 @@ export async function createSyncV1App(
     backupStorage?: BackupStorage;
     /** Historical fixtures that boot before the policy audit table exists. */
     skipCollectivePolicyAudit?: boolean;
-    /**
-     * #81 PHASE 6: `rollback` opens the legacy private writes again, as
-     * LEGACY_PRIVATE_WRITES_ROLLBACK=enabled would; omitted, they stay closed.
-     */
-    legacyPrivateWrites?: "closed" | "rollback";
   } = {},
 ) {
   process.env["DATABASE_URL"] = databaseUrl;
@@ -98,10 +92,6 @@ export async function createSyncV1App(
     builder = builder.overrideProvider(BACKUP_STORAGE).useValue(options.backupStorage);
   if (options.skipCollectivePolicyAudit)
     builder = builder.overrideProvider(CollectivePolicyActivation).useValue({});
-  if (options.legacyPrivateWrites)
-    builder = builder
-      .overrideProvider(LegacyPrivateWritesConfig)
-      .useValue({ rollback: options.legacyPrivateWrites === "rollback" });
   const module = await builder.compile();
   const app = module.createNestApplication({ logger: false });
   app.setGlobalPrefix("api/v1");
