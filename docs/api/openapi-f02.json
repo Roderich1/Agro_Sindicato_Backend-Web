@@ -24335,6 +24335,19 @@
                                 "base_unit"
                               ],
                               "properties": {
+                                "package_label": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                },
+                                "package_content_base": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "pattern": "^[1-9][0-9]*$",
+                                  "maxLength": 19,
+                                  "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                                },
                                 "product_ref": {
                                   "type": "string"
                                 },
@@ -24648,6 +24661,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -24749,6 +24764,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -24850,6 +24867,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -25082,6 +25101,19 @@
                                 "base_unit"
                               ],
                               "properties": {
+                                "package_label": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                },
+                                "package_content_base": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "pattern": "^[1-9][0-9]*$",
+                                  "maxLength": 19,
+                                  "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                                },
                                 "product_ref": {
                                   "type": "string"
                                 },
@@ -25387,6 +25419,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -25488,6 +25522,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -25589,6 +25625,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -25690,6 +25728,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -26004,6 +26044,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -26105,6 +26147,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -26206,6 +26250,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -26307,6 +26353,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -26408,6 +26456,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -26449,7 +26499,7 @@
             }
           },
           "422": {
-            "description": "PRODUCT_NOT_IN_CALL o QUANTITY_INVALID.",
+            "description": "PRODUCT_NOT_IN_CALL, QUANTITY_INVALID o PACKAGE_MULTIPLE_INVALID (la cantidad debe ser un múltiplo del contenido).",
             "content": {
               "application/json": {
                 "schema": {
@@ -26509,6 +26559,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -26610,6 +26662,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -26924,6 +26978,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -27025,6 +27081,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -27126,6 +27184,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -27227,6 +27287,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -27328,6 +27390,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -27429,6 +27493,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -27743,6 +27809,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -27844,6 +27912,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -27945,6 +28015,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -28046,6 +28118,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -28147,6 +28221,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -28248,6 +28324,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -28512,6 +28590,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -28613,6 +28693,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -28714,6 +28796,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -29155,9 +29239,24 @@
                           "base_unit",
                           "is_active",
                           "reference",
-                          "totals"
+                          "totals",
+                          "package_label",
+                          "package_content_base"
                         ],
                         "properties": {
+                          "package_label": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "package_content_base": {
+                            "type": "string",
+                            "nullable": true,
+                            "pattern": "^[1-9][0-9]*$",
+                            "maxLength": 19,
+                            "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                          },
                           "position": {
                             "type": "integer"
                           },
@@ -29512,6 +29611,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -29613,6 +29714,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -29714,6 +29817,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -29815,6 +29920,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -29856,7 +29963,7 @@
             }
           },
           "422": {
-            "description": "DEADLINE_IN_PAST, CAMPAIGN_NOT_ELIGIBLE, RESPONSIBLE_NOT_ELIGIBLE, PRODUCT_INACTIVE, PRODUCT_UNIT_UNSUPPORTED, PRODUCT_NOT_CANONICAL, PRODUCT_DUPLICATED o PROPOSAL_CAMPAIGN_MISMATCH.",
+            "description": "DEADLINE_IN_PAST, CAMPAIGN_NOT_ELIGIBLE, RESPONSIBLE_NOT_ELIGIBLE, PRODUCT_INACTIVE, PRODUCT_UNIT_UNSUPPORTED, PRODUCT_NOT_CANONICAL, PRODUCT_DUPLICATED, PROPOSAL_CAMPAIGN_MISMATCH o PACKAGE_INVALID (etiqueta y contenido deben formar un par válido).",
             "content": {
               "application/json": {
                 "schema": {
@@ -29916,6 +30023,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -30084,6 +30193,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -30185,6 +30296,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -30450,6 +30563,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -30551,6 +30666,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -30652,6 +30769,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -30753,6 +30872,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -30854,6 +30975,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -31297,9 +31420,24 @@
                           "base_unit",
                           "is_active",
                           "reference",
-                          "totals"
+                          "totals",
+                          "package_label",
+                          "package_content_base"
                         ],
                         "properties": {
+                          "package_label": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "package_content_base": {
+                            "type": "string",
+                            "nullable": true,
+                            "pattern": "^[1-9][0-9]*$",
+                            "maxLength": 19,
+                            "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                          },
                           "position": {
                             "type": "integer"
                           },
@@ -31654,6 +31792,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -31755,6 +31895,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -31856,6 +31998,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -32307,9 +32451,24 @@
                           "base_unit",
                           "is_active",
                           "reference",
-                          "totals"
+                          "totals",
+                          "package_label",
+                          "package_content_base"
                         ],
                         "properties": {
+                          "package_label": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "package_content_base": {
+                            "type": "string",
+                            "nullable": true,
+                            "pattern": "^[1-9][0-9]*$",
+                            "maxLength": 19,
+                            "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                          },
                           "position": {
                             "type": "integer"
                           },
@@ -32664,6 +32823,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -32765,6 +32926,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -32866,6 +33029,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -32967,6 +33132,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -33068,6 +33235,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -33109,7 +33278,7 @@
             }
           },
           "422": {
-            "description": "Las mismas validaciones que al crear.",
+            "description": "Las mismas validaciones que al crear, incluido PACKAGE_INVALID.",
             "content": {
               "application/json": {
                 "schema": {
@@ -33169,6 +33338,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -33622,9 +33793,24 @@
                           "base_unit",
                           "is_active",
                           "reference",
-                          "totals"
+                          "totals",
+                          "package_label",
+                          "package_content_base"
                         ],
                         "properties": {
+                          "package_label": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "package_content_base": {
+                            "type": "string",
+                            "nullable": true,
+                            "pattern": "^[1-9][0-9]*$",
+                            "maxLength": 19,
+                            "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                          },
                           "position": {
                             "type": "integer"
                           },
@@ -33979,6 +34165,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -34080,6 +34268,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -34181,6 +34371,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -34282,6 +34474,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -34383,6 +34577,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -34836,9 +35032,24 @@
                           "base_unit",
                           "is_active",
                           "reference",
-                          "totals"
+                          "totals",
+                          "package_label",
+                          "package_content_base"
                         ],
                         "properties": {
+                          "package_label": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "package_content_base": {
+                            "type": "string",
+                            "nullable": true,
+                            "pattern": "^[1-9][0-9]*$",
+                            "maxLength": 19,
+                            "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                          },
                           "position": {
                             "type": "integer"
                           },
@@ -35193,6 +35404,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -35294,6 +35507,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -35395,6 +35610,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -35496,6 +35713,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -35597,6 +35816,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -35773,9 +35994,24 @@
                           "participant_count",
                           "total_quantity_base",
                           "visibility",
-                          "totals_basis"
+                          "totals_basis",
+                          "package_label",
+                          "package_content_base"
                         ],
                         "properties": {
+                          "package_label": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "package_content_base": {
+                            "type": "string",
+                            "nullable": true,
+                            "pattern": "^[1-9][0-9]*$",
+                            "maxLength": 19,
+                            "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                          },
                           "product_ref": {
                             "type": "string"
                           },
@@ -35861,9 +36097,24 @@
                                 "product_ref",
                                 "product_name",
                                 "base_unit",
-                                "quantity_base"
+                                "quantity_base",
+                                "package_label",
+                                "package_content_base"
                               ],
                               "properties": {
+                                "package_label": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                },
+                                "package_content_base": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "pattern": "^[1-9][0-9]*$",
+                                  "maxLength": 19,
+                                  "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                                },
                                 "product_ref": {
                                   "type": "string"
                                 },
@@ -35962,6 +36213,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -36063,6 +36316,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -36164,6 +36419,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -36265,6 +36522,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -36366,6 +36625,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -36530,9 +36791,24 @@
                                 "product_ref",
                                 "product_name",
                                 "base_unit",
-                                "quantity_base"
+                                "quantity_base",
+                                "package_label",
+                                "package_content_base"
                               ],
                               "properties": {
+                                "package_label": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                },
+                                "package_content_base": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "pattern": "^[1-9][0-9]*$",
+                                  "maxLength": 19,
+                                  "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                                },
                                 "product_ref": {
                                   "type": "string"
                                 },
@@ -36623,6 +36899,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -36724,6 +37002,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -36825,6 +37105,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -36991,9 +37273,24 @@
                           "participant_count",
                           "total_quantity_base",
                           "visibility",
-                          "totals_basis"
+                          "totals_basis",
+                          "package_label",
+                          "package_content_base"
                         ],
                         "properties": {
+                          "package_label": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "package_content_base": {
+                            "type": "string",
+                            "nullable": true,
+                            "pattern": "^[1-9][0-9]*$",
+                            "maxLength": 19,
+                            "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                          },
                           "product_ref": {
                             "type": "string"
                           },
@@ -37079,9 +37376,24 @@
                                 "product_ref",
                                 "product_name",
                                 "base_unit",
-                                "quantity_base"
+                                "quantity_base",
+                                "package_label",
+                                "package_content_base"
                               ],
                               "properties": {
+                                "package_label": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                },
+                                "package_content_base": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "pattern": "^[1-9][0-9]*$",
+                                  "maxLength": 19,
+                                  "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                                },
                                 "product_ref": {
                                   "type": "string"
                                 },
@@ -37180,6 +37492,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -37281,6 +37595,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -37382,6 +37698,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -37483,6 +37801,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -37932,6 +38252,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -38033,6 +38355,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -38134,6 +38458,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -38591,6 +38917,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -38692,6 +39020,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -38793,6 +39123,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -38894,6 +39226,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -38995,6 +39329,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -39096,6 +39432,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -39555,6 +39893,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -39656,6 +39996,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -39757,6 +40099,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -39858,6 +40202,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -39959,6 +40305,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -40060,6 +40408,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -40519,6 +40869,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -40620,6 +40972,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -40721,6 +41075,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -40822,6 +41178,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -40923,6 +41281,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -41024,6 +41384,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -41477,9 +41839,24 @@
                           "base_unit",
                           "is_active",
                           "reference",
-                          "totals"
+                          "totals",
+                          "package_label",
+                          "package_content_base"
                         ],
                         "properties": {
+                          "package_label": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "package_content_base": {
+                            "type": "string",
+                            "nullable": true,
+                            "pattern": "^[1-9][0-9]*$",
+                            "maxLength": 19,
+                            "description": "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label."
+                          },
                           "position": {
                             "type": "integer"
                           },
@@ -41834,6 +42211,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -41935,6 +42314,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -42036,6 +42417,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -42137,6 +42520,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -42238,6 +42623,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -42339,6 +42726,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -42620,6 +43009,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -42721,6 +43112,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -42847,6 +43240,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -42948,6 +43343,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -43049,6 +43446,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -43177,6 +43576,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -43278,6 +43679,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -43379,6 +43782,8 @@
                         "APP_UPDATE_REQUIRED",
                         "PRODUCT_NOT_IN_CALL",
                         "QUANTITY_INVALID",
+                        "PACKAGE_INVALID",
+                        "PACKAGE_MULTIPLE_INVALID",
                         "RATE_LIMITED",
                         "TEMPORARILY_UNAVAILABLE"
                       ]
@@ -44480,6 +44885,19 @@
           "product_ref": {
             "type": "string",
             "description": "Producto colectivo del catálogo del tenant (activo, L o KG, canónico)"
+          },
+          "package_label": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "Etiqueta junto con package_content_base; ambos nulos u omitidos para pedido libre."
+          },
+          "package_content_base": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[1-9][0-9]*$",
+            "maxLength": 19,
+            "description": "Contenido exacto de un envase en la unidad base ML o G del producto."
           }
         },
         "required": [

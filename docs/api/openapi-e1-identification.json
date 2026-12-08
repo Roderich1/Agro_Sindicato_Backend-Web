@@ -6625,6 +6625,19 @@
           "product_ref": {
             "type": "string",
             "description": "Producto colectivo del catálogo del tenant (activo, L o KG, canónico)"
+          },
+          "package_label": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "Etiqueta junto con package_content_base; ambos nulos u omitidos para pedido libre."
+          },
+          "package_content_base": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[1-9][0-9]*$",
+            "maxLength": 19,
+            "description": "Contenido exacto de un envase en la unidad base ML o G del producto."
           }
         },
         "required": [

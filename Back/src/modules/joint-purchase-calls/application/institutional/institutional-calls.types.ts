@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import { JointPurchaseCallStatus, SyncV1BaseUnit } from "@prisma/client";
 import { CollectiveConfig } from "@/modules/collective/application/collective-config";
 import { PrismaService } from "@/shared/infrastructure/persistence/prisma/prisma.service";
+import { CallPackage, CallPackageInput } from "../../domain/call-package";
 import { CallHttpError } from "../../domain/call-error";
 import { ParticipationForVisibility } from "../../domain/visibility";
 import { CallClosingService } from "../call-closing.service";
@@ -19,12 +20,16 @@ export const OPEN_CAMPAIGN = new Set(["ABIERTA"]);
 /** E4 §3.1: the opening grants nothing (the detail is consulted by role). Earlier events keep their text. */
 export const OPENED_DETAIL = "Convocatoria abierta.";
 
+export interface DraftProduct extends CallPackageInput {
+  product_ref: string;
+}
+
 export interface DraftCommand {
   campaign_id: string;
   name: string;
   deadline_at: string;
   responsible_user_id?: string;
-  products: { product_ref: string }[];
+  products: DraftProduct[];
   source_proposal_id?: string | null;
 }
 
@@ -52,7 +57,7 @@ export interface ListFilter {
 export const NOT_FOUND = () => new CallHttpError(404, "CALL_NOT_FOUND");
 export const INVALID = () => new CallHttpError(400, "PAYLOAD_INVALID");
 
-export interface ResolvedProduct {
+export interface ResolvedProduct extends CallPackage {
   productId: string;
   baseUnit: SyncV1BaseUnit;
   sourceProposalId: string | null;

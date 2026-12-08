@@ -20,6 +20,7 @@ import {
   ValidateNested,
 } from "class-validator";
 import { MAX_PRODUCTS } from "../../application/institutional/institutional-calls.types";
+import { PACKAGE_CONTENT_PATTERN, PACKAGE_LABEL_MAX } from "../../domain/call-package";
 import { CONSENT_VERSION, ORDER_CONSENT_VERSION } from "../../domain/consent";
 import { MAX_LINES } from "../../domain/participation-input";
 
@@ -34,6 +35,16 @@ export class CallProductRefDto {
   @IsString()
   @MaxLength(64)
   product_ref!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: PACKAGE_LABEL_MAX, description: "Etiqueta junto con package_content_base; ambos nulos u omitidos para pedido libre." })
+  @IsOptional()
+  @IsString()
+  package_label?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, pattern: PACKAGE_CONTENT_PATTERN, maxLength: 19, description: "Contenido exacto de un envase en la unidad base ML o G del producto." })
+  @IsOptional()
+  @IsString()
+  package_content_base?: string | null;
 }
 
 export class CreateCallDto {

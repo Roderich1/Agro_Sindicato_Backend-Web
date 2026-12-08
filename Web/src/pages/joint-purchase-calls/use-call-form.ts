@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { callError, callErrorCode, callProductsLimitMessage, fromLocalInput, MAX_CALL_PRODUCTS, toLocalInput } from './joint-purchase-call-text';
 import { jointPurchaseCallsService } from '../../services/joint-purchase-calls.service';
 import type { Proposal } from '../../types/collective';
+import { initialPackage, packageDatum, type PackageDraft } from './call-package';
 import type { JointPurchaseCallDetail } from '../../types/joint-purchase-calls';
 
 export type Source = 'catalog' | 'proposal';
@@ -17,6 +18,7 @@ export interface Errors {
   name?: string;
   deadline?: string;
   products?: string;
+  packages?: Set<string>;
 }
 
 function sameSet<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
@@ -65,6 +67,19 @@ export function useCallForm({
   const [proposalId, setProposalId] = useState(initialProposalId);
   const [positions, setPositions] = useState<Set<number>>(() => new Set(initialPositions));
   const [preparedBaseline, setPreparedBaseline] = useState<Set<number> | null>(null);
+  const [initialPackages] = useState(() => new Map(
+    call?.products.map((product) => [product.product_ref, initialPackage(product, product.base_unit)]),
+  ));
+  const [packages, setPackages] = useState(initialPackages);
+  const setPackage = (ref: string, draft?: PackageDraft) => {
+    setPackages((previous) => new Map(previous).set(ref, draft));
+    setErrors((previous) => {
+      if (!previous.packages?.has(ref)) return previous;
+      const remaining = new Set(previous.packages);
+      remaining.delete(ref);
+      return { ...previous, packages: remaining.size ? remaining : undefined };
+    });
+  };
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,31 +105,32 @@ export function useCallForm({
   const selectedProductRefs = source === 'catalog'
     ? [...catalogRefs]
     : [...new Set(proposalLines.filter((line) => positions.has(line.position)).map((line) => line.product_ref))];
-  const selectedProducts = selectedProductRefs.map((product_ref) => ({ product_ref }));
   const overLimit = selectedProductRefs.length > MAX_CALL_PRODUCTS;
 
-  const validate = (): Errors => {
+  const validate = (now: number): Errors => {
     const next: Errors = {};
     const trimmed = name.trim();
     if (!trimmed) next.name = 'Escriba el nombre de la convocatoria.';
     else if (trimmed.length > MAX_NAME) next.name = `El nombre admite hasta ${MAX_NAME} caracteres.`;
     const iso = fromLocalInput(deadline);
     if (!iso) next.deadline = 'Elija la fecha y hora límite.';
-    else if (new Date(iso).getTime() <= Date.now()) next.deadline = 'La fecha límite debe ser posterior a este momento.';
-    if (selectedProducts.length === 0) next.products = 'Elija al menos un producto.';
-    else if (selectedProducts.length > MAX_CALL_PRODUCTS) next.products = callProductsLimitMessage(selectedProducts.length);
+    else if (new Date(iso).getTime() <= now) next.deadline = 'La fecha límite debe ser posterior a este momento.';
+    if (selectedProductRefs.length === 0) next.products = 'Elija al menos un producto.';
+    else if (overLimit) next.products = callProductsLimitMessage(selectedProductRefs.length);
+    const invalid = new Set(selectedProductRefs.filter((ref) => packageDatum(packages.get(ref)) === null));
+    if (invalid.size) next.packages = invalid;
     return next;
   };
 
-  const submit = async () => {
-    const found = validate();
+  const submit = async (now: number) => {
+    const found = validate(now);
     setErrors(found);
     setServerError(null);
     if (Object.keys(found).length > 0) return;
     const base = {
       name: name.trim(),
       deadline_at: fromLocalInput(deadline)!,
-      products: selectedProducts,
+      products: selectedProductRefs.map((product_ref) => ({ product_ref, ...packageDatum(packages.get(product_ref)) })),
     };
     setBusy(true);
     try {
@@ -160,7 +176,7 @@ export function useCallForm({
   const dirty =
     name !== (call?.name ?? '') ||
     deadline !== toLocalInput(call?.deadline_at) ||
-    productsChanged;
+    productsChanged || selectedProductRefs.some((ref) => packages.get(ref) !== initialPackages.get(ref));
 
   return {
     editing,
@@ -184,6 +200,8 @@ export function useCallForm({
     showProposal,
     ignored,
     selectedProductRefs,
+    packages,
+    setPackage,
     overLimit,
     submit,
     dirty,

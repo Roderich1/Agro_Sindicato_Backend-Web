@@ -1,3 +1,4 @@
+import { callPackageView } from "../../domain/call-package";
 import { Prisma } from "@prisma/client";
 import { CallHttpError, FarmerContext } from "../../domain/call-error";
 import { notOpenReason } from "../../domain/call-state";
@@ -111,6 +112,8 @@ export function toFarmerCallView(row: FarmerCallRow, now: Date): FarmerCallViewV
       name: p.product.name,
       unit: presentationUnit(p.baseUnit),
       base_unit: p.baseUnit,
+      // Free orders keep the original shape for phones with a strict reader.
+      ...(p.packageContentBase === null ? {} : callPackageView(p)),
     })),
     participation: toParticipationView(row.participations[0] ?? null) as ParticipationViewV4 | null,
     closing: row.closing

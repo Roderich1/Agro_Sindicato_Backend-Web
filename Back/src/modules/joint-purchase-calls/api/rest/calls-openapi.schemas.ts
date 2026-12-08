@@ -1,4 +1,5 @@
 import type { SchemaObject } from "@nestjs/swagger/dist/interfaces/open-api-spec.interface";
+import { PACKAGE_CONTENT_PATTERN, PACKAGE_LABEL_MAX } from "../../domain/call-package";
 import { CALL_ERROR_CODES } from "../../domain/call-error";
 
 const dateTime: SchemaObject = { type: "string", format: "date-time" };
@@ -6,6 +7,14 @@ const nullableDateTime: SchemaObject = { type: "string", format: "date-time", nu
 const baseUnit: SchemaObject = { type: "string", enum: ["ML", "G"] };
 const unit: SchemaObject = { type: "string", enum: ["L", "KG"] };
 const quantity: SchemaObject = { type: "string", pattern: "^(0|[1-9][0-9]*)$", description: "Entero decimal en la unidad base" };
+const packageFields: Record<string, SchemaObject> = {
+  package_label: { type: "string", nullable: true, minLength: 1, maxLength: PACKAGE_LABEL_MAX },
+  package_content_base: {
+    type: "string", nullable: true, pattern: PACKAGE_CONTENT_PATTERN, maxLength: 19,
+    description: "Contenido de un envase en la unidad base ML/G del producto. Se informa junto con package_label.",
+  },
+};
+const packageKeys = Object.keys(packageFields);
 const callStatus: SchemaObject = { type: "string", enum: ["DRAFT", "OPEN", "CLOSED", "CANCELLED"] };
 
 const closed = (required: string[], properties: Record<string, SchemaObject>, extra: Partial<SchemaObject> = {}): SchemaObject => ({
@@ -134,6 +143,7 @@ export const acceptedSchema: SchemaObject = closed(["outcome", "participation"],
 });
 
 const productRef = closed(["product_ref", "name", "unit", "base_unit"], {
+  ...packageFields,
   product_ref: { type: "string" },
   name: { type: "string" },
   unit,
@@ -388,7 +398,8 @@ export const callDetailSchema: SchemaObject = closed(
     },
     products: {
       type: "array",
-      items: closed(["position", "product_ref", "name", "unit", "base_unit", "is_active", "reference", "totals"], {
+      items: closed(["position", "product_ref", "name", "unit", "base_unit", "is_active", "reference", "totals", ...packageKeys], {
+        ...packageFields,
         position: { type: "integer" },
         product_ref: { type: "string" },
         name: { type: "string" },
@@ -492,7 +503,8 @@ export const callDetailSchema: SchemaObject = closed(
   },
 );
 
-const namedLine = closed(["product_ref", "product_name", "base_unit", "quantity_base"], {
+const namedLine = closed(["product_ref", "product_name", "base_unit", "quantity_base", ...packageKeys], {
+  ...packageFields,
   product_ref: { type: "string" },
   product_name: { type: "string" },
   base_unit: baseUnit,
@@ -573,7 +585,8 @@ export const closingSchema: SchemaObject = closed(
     can_view_participants: { type: "boolean", description: "ADMINISTRADOR habilitada ahora" },
     lines: {
       type: "array",
-      items: closed(["product_ref", "product_name", "unit", "base_unit", ...productTotalsRequired], {
+      items: closed(["product_ref", "product_name", "unit", "base_unit", ...productTotalsRequired, ...packageKeys], {
+        ...packageFields,
         product_ref: { type: "string" },
         product_name: { type: "string" },
         unit,

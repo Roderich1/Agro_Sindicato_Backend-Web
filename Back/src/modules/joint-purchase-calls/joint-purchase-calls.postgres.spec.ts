@@ -2357,6 +2357,117 @@ describePostgres("E2 joint purchase calls on PostgreSQL", () => {
     });
   });
 
+  it("edits an optional package pair in a draft and freezes it at opening", async () => {
+    const product = await newProduct("kg");
+    const presentation = { product_ref: product, package_label: " Bolsa de 40 kg ", package_content_base: "40000" };
+    const draft = await createDraft([product]);
+    expect(draft.status).toBe(201);
+    expect(draft.body.products[0]).toMatchObject({ package_label: null, package_content_base: null });
+    const path = `${INST}/${draft.body.call_id}`;
+    const command = {
+      campaign_id: f.campaigns.openA,
+      name: "Presentación sintética",
+      deadline_at: draft.body.deadline_at,
+    };
+    for (const invalid of [
+      { product_ref: product, package_label: "Bolsa" },
+      { product_ref: product, package_content_base: "40000" },
+      { ...presentation, package_content_base: "0" },
+    ]) {
+      for (const response of [
+        await post(director2, INST, { ...command, products: [invalid] }),
+        await patch(director2, path, { products: [invalid] }),
+      ]) {
+        expect(response.status).toBe(422);
+        expect(response.body.errorCode).toBe("PACKAGE_INVALID");
+      }
+    }
+    const edited = await patch(director2, path, { products: [presentation] });
+    expect(edited.status).toBe(200);
+    expect(edited.body.products[0]).toMatchObject({ package_label: "Bolsa de 40 kg", package_content_base: "40000" });
+    const free = await patch(director2, path, { products: [{ product_ref: product, package_label: null, package_content_base: null }] });
+    expect(free.body.products[0]).toMatchObject({ package_label: null, package_content_base: null });
+    expect((await patch(director2, path, { products: [presentation] })).status).toBe(200);
+
+    expect((await post(director2, `${path}/open`, { confirmed: true })).status).toBe(200);
+    const late = await patch(director2, path, { products: [{ product_ref: product }] });
+    expect(late.status).toBe(409);
+    expect(late.body.errorCode).toBe("CALL_NOT_EDITABLE");
+    await expect(prisma.jointPurchaseCallProduct.update({
+      where: { callId_productId: { callId: draft.body.call_id, productId: product } },
+      data: { packageLabel: "Bolsa distinta" },
+    })).rejects.toThrow(/inmutables/);
+    expect((await get(director2, path)).body.products[0].package_label).toBe("Bolsa de 40 kg");
+  });
+
+  it("accepts fifty packages with the maximum valid Unicode label length", async () => {
+    const ids = await Promise.all(Array.from({ length: 50 }, () => newProduct()));
+    const product = { package_label: "瓶".repeat(80), package_content_base: "9223372036854775807" };
+    const input = {
+      campaign_id: f.campaigns.openA,
+      name: "Borrador con 50 productos",
+      deadline_at: new Date(clock.now().getTime() + HOUR).toISOString(),
+      products: ids.map((product_ref) => ({ product_ref, ...product })),
+    };
+    expect(Buffer.byteLength(JSON.stringify(input))).toBeGreaterThan(16 * 1024);
+    const created = await post(director2, INST, input);
+    expect(created.status).toBe(201);
+    expect(created.body.products).toHaveLength(50);
+    expect(created.body.products[49]).toMatchObject(product);
+  });
+
+  it("accepts exact packages, keeps free orders, and closes with the same quantities and permissions", async () => {
+    const solid = await newProduct("kg");
+    const liquid = await newProduct();
+    const size = { package_label: "Bolsa de 40 kg", package_content_base: "40000" };
+    const draft = await post(director2, INST, {
+      name: "Pedido sintético por envases",
+      campaign_id: f.campaigns.openA,
+      deadline_at: new Date(clock.now().getTime() + HOUR).toISOString(),
+      products: [{ product_ref: solid, ...size }, { product_ref: liquid }],
+    });
+    expect(draft.status).toBe(201);
+    const id = draft.body.call_id;
+    const path = `${INST}/${id}`;
+    expect((await post(director2, `${path}/open`, { confirmed: true })).status).toBe(200);
+    const farmer = (await get(farmerA, ME)).body.calls.find((call: any) => call.call_id === id);
+    expect(farmer.products[0]).toMatchObject({ ...size, product_ref: solid, base_unit: "G" });
+    expect(farmer.products[1]).toEqual({
+      product_ref: liquid, name: expect.any(String), unit: "L", base_unit: "ML",
+    });
+
+    const invalid = await confirm(farmerA, id, [[solid, "50000"]], 1);
+    expect(invalid.status).toBe(422);
+    expect(invalid.body.errorCode).toBe("PACKAGE_MULTIPLE_INVALID");
+    expect(await prisma.jointPurchaseParticipation.count({ where: { callId: id } })).toBe(0);
+    expect((await confirm(farmerA, id, [[solid, "120000"], [liquid, "500"]], 1)).status).toBe(200);
+    expect((await confirm(farmerA, id, [[solid, "50000"]], 2, randomUUID(), null)).status).toBe(422);
+    expect((await confirm(farmerA2, id, [[solid, "600000"]], 1)).status).toBe(200);
+
+    const detail = (await get(director2, path)).body;
+    expect(detail.products[0]).toMatchObject({ ...size, totals: { total_quantity_base: "720000" } });
+    expect((await get(director2, `${path}/participants`)).status).toBe(403);
+    expect((await get(farmerA, path)).status).toBe(403);
+    const list = await get(admin, `${path}/participants`);
+    expect(list.status).toBe(200);
+    const first = list.body.participants.find((participant: any) => participant.name === "Usuario sintético farmerA");
+    expect(first.lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({ ...size, product_ref: solid, quantity_base: "120000" }),
+      expect.objectContaining({ product_ref: liquid, quantity_base: "500", package_label: null, package_content_base: null }),
+    ]));
+
+    const closed = await post(director2, `${path}/close`, { confirmed: true });
+    expect(closed.status).toBe(200);
+    expect(closed.body.participants).toBeNull();
+    expect(closed.body.lines[0]).toMatchObject({ ...size, total_quantity_base: "720000", base_unit: "G" });
+    expect(closed.body.lines[1]).toMatchObject({ total_quantity_base: "500", base_unit: "ML" });
+    expect((await confirm(farmerA, id, [[solid, "40000"]], 2)).status).toBe(409);
+    const snapshot = await get(admin, `${path}/closing`);
+    expect(snapshot.body.lines).toEqual(closed.body.lines);
+    expect(snapshot.body.participants.find((participant: any) => participant.name === first.name).lines)
+      .toEqual(first.lines);
+  });
+
   describe("no effects outside E2", () => {
     it("leaves purchases, debts, payments, stock, Sync v1 and forecasts untouched", async () => {
       // E2-D14 and E3-P2 each create one synthetic release for their drafts.

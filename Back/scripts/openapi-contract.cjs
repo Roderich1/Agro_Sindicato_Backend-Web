@@ -285,3 +285,39 @@ assert.ok(
   f08.paths["/api/v1/me/backups/{id}/content"].get.responses["200"].content["application/octet-stream"],
 );
 process.stdout.write("F08 backups OpenAPI contract assertions passed.\n");
+
+const e2 = JSON.parse(readFileSync(resolve(__dirname, "../../docs/api/openapi-e2-joint-purchase-calls.json"), "utf8"));
+const calls = "/api/v1/joint-purchase-calls";
+const farmerCalls = "/api/v1/me/joint-purchase-calls";
+const responseSchema = (route, method, status) =>
+  e2.paths[route][method].responses[status].content["application/json"].schema;
+const checkPackageFields = (schema, required) => {
+  assert.equal(schema.properties.package_label.type, "string");
+  assert.equal(schema.properties.package_label.nullable, true);
+  assert.equal(schema.properties.package_label.maxLength, 80);
+  assert.equal(schema.properties.package_content_base.type, "string");
+  assert.equal(schema.properties.package_content_base.nullable, true);
+  assert.equal(schema.properties.package_content_base.pattern, "^[1-9][0-9]*$");
+  for (const key of ["package_label", "package_content_base"]) {
+    assert.equal(schema.required?.includes(key) ?? false, required);
+  }
+};
+
+checkPackageFields(e2.components.schemas.CallProductRefDto, false);
+checkPackageFields(responseSchema(calls + "/{id}", "get", "200").properties.products.items, true);
+const participants = responseSchema(calls + "/{id}/participants", "get", "200");
+const closing = responseSchema(calls + "/{id}/closing", "get", "200");
+checkPackageFields(participants.properties.participants.items.properties.lines.items, true);
+checkPackageFields(closing.properties.lines.items, true);
+checkPackageFields(closing.properties.participants.items.properties.lines.items, true);
+for (const route of [farmerCalls, farmerCalls + "/history"]) {
+  checkPackageFields(responseSchema(route, "get", "200").properties.calls.items.properties.products.items, false);
+}
+assert.match(e2.paths[calls].post.responses["422"].description, /PACKAGE_INVALID/);
+assert.match(e2.paths[calls + "/{id}"].patch.responses["422"].description, /PACKAGE_INVALID/);
+const orderRoute = farmerCalls + "/{id}/participation";
+const quantityError = e2.paths[orderRoute].put.responses["422"];
+assert.match(quantityError.description, /PACKAGE_MULTIPLE_INVALID/);
+assert.ok(quantityError.content["application/json"].schema.properties.errorCode.enum
+  .includes("PACKAGE_MULTIPLE_INVALID"));
+process.stdout.write("E2 joint-purchase packaging OpenAPI contract assertions passed.\n");
